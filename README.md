@@ -21,14 +21,15 @@ These are research objectives, not claims that all four components are complete.
 
 ## Current implementation
 
-The veridiff-v1 branch currently contains:
+The default branch contains the deterministic VeriDiff core and versioned file-ingestion path:
 
 - A deterministic Markdown ATX heading parser with section paths and source offsets.
 - A line-level Myers diff engine with verbatim ADDED, REMOVED, and MODIFIED delta units.
 - SQLite storage for document identities, immutable revisions, version-scoped chunks, and materialized deltas.
 - Valid-time intervals plus recorded/system-time interval history.
 - FTS5 indexes over versioned chunks and materialized changes.
-- A small Python API for ingestion, as-of version lookup, temporal chunk search, and change search.
+- A file-ingestion API for PDF, TXT, and Markdown, including PDF page ranges on versioned chunks.
+- A Python API for ingestion, as-of version lookup, temporal chunk search, and time-bounded change search.
 
 The existing UAME v0.1 implementation is retained as a baseline and ingestion foundation:
 
@@ -38,7 +39,7 @@ The existing UAME v0.1 implementation is retained as a baseline and ingestion fo
 - SQLite persistence and FTS5/BM25 retrieval.
 - CPU-only tests and a mock-friendly development setup.
 
-The legacy ingestion store replaces current chunks on update; the new VeriDiff store preserves revisions. The two paths are deliberately separate while the versioned pipeline is being developed.
+The legacy ingestion store replaces current chunks on update; the new VeriDiff store preserves revisions. The two paths remain separate so the legacy implementation can serve as the flat lexical B1 baseline.
 
 ## Research smoke test
 
@@ -49,7 +50,7 @@ The first experiment is a zero-GPU test:
 - Compare the existing flat FTS5/BM25 baseline against bitemporal-scoped FTS5 plus materialized delta retrieval.
 - Report Recall@5, temporal correctness, implicit-change accuracy, indexing time, database size, and query latency.
 
-No result should be reported until the corpus, questions, expected evidence, and runs are committed or otherwise reproducibly recorded.
+The repository now includes a CPU-only experiment harness under experiments/smoke_test with B1, B2, and B3 adapters, source/gold validation, retrieval metrics, and resumable JSONL traces. The official corpus and 30 manually reviewed questions are not yet populated. No result should be reported until the snapshots and gold evidence are reviewed and the run is reproducibly recorded.
 
 ## Architecture and constraints
 
@@ -57,7 +58,7 @@ No result should be reported until the corpus, questions, expected evidence, and
 - Codespaces and CPU-only development are sufficient for the deterministic stages.
 - Colab/Kaggle GPU sessions are reserved for later optional embedding, reranking, NLI, and frozen-generator experiments.
 - No paid API is required for the deterministic ingestion, diffing, storage, or retrieval smoke test.
-- The existing PDF/TXT/Markdown parser is not yet fully integrated into the versioned VeriDiff ingestion API.
+- The real ten-document smoke-test corpus and its thirty manually verified questions remain to be curated.
 
 ## Deliberately out of scope
 
@@ -70,7 +71,20 @@ From the repository root:
     python -m pip install -e ".[dev]"
     python -m pytest -q
 
-The new VeriDiff tests have been added, but their results must be verified on the branch before claiming that the current branch passes.
+The current main branch includes the verified file-ingestion implementation. The zero-GPU experiment branch adds its own tests; check its GitHub Actions run before claiming that branch passes.
+
+## Run the smoke-test harness
+
+After populating and validating the official manifest and question file, run:
+
+    python -m experiments.smoke_test validate
+    python -m experiments.smoke_test ingest --run-id pilot-01
+    python -m experiments.smoke_test run --baseline b1 --run-id pilot-01
+    python -m experiments.smoke_test run --baseline b2 --run-id pilot-01
+    python -m experiments.smoke_test run --baseline b3 --run-id pilot-01
+    python -m experiments.smoke_test report --run-id pilot-01
+
+The default corpus manifest is intentionally empty and the draft question file is empty. See experiments/smoke_test/README.md before collecting data. The official runner refuses non-manually-verified questions; --allow-draft is for exploratory development only.
 
 ## Research integrity
 

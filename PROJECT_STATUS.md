@@ -1,15 +1,16 @@
 # Project Status
 
 **Project:** VeriDiff-RAG  
-**Active baseline:** veridiff-v1  
-**File-ingestion work:** feat/file-ingestion-veridiff (PR #4)  
-**Research phase:** deterministic core and zero-GPU smoke test
+**Active baseline:** main  
+**File ingestion:** merged in PR #4  
+**Experiment branch:** feat/zero-gpu-smoke-test  
+**Research phase:** zero-GPU experiment infrastructure; corpus curation pending
 
 ## Direction decision
 
 The original Unified AI Memory Engine framing (RAG, CAG-style context reuse, and adaptive hybrid routing) has been retired as too broad for a focused research project. The useful UAME v0.1 ingestion and lexical retrieval implementation is retained as a baseline and parser/storage foundation. No wholesale deletion is warranted.
 
-## Implemented on veridiff-v1
+## Implemented on main
 
 - [x] Deterministic Markdown ATX heading parser with hierarchical paths and source offsets.
 - [x] Myers-based line diff producing verbatim ADDED, REMOVED, and MODIFIED delta units.
@@ -31,22 +32,26 @@ The original Unified AI Memory Engine framing (RAG, CAG-style context reuse, and
 
 The inherited document store replaces chunks when the same source changes; the VeriDiff store is the version-preserving path. The two are currently separate.
 
-## Verification status
+## Experiment implementation status
 
-- GitHub Actions run [49518868300](https://github.com/manbhavsingh/veridiff-rag/actions/runs/49518868300) on `feat/file-ingestion-veridiff` completed successfully: **73 tests passed** on Python 3.11.18.
-- The run includes the original 36 tests and 37 new file-ingestion tests.
-- This feature branch and its passing run are awaiting PR review/merge; the default `main` branch has not yet received these changes.
+- [x] B1 flat legacy FTS5/BM25 adapter; every historical revision is indexed under a unique snapshot path.
+- [x] B2 bitemporal chunk retrieval adapter.
+- [x] B3 B2 plus time-filtered delta retrieval for implicit-change queries, fused with RRF.
+- [x] Manifest/snapshot SHA-256 and source provenance validation.
+- [x] Draft gold-question schema with exact source quote checks and a manually_verified execution gate.
+- [x] Recall@5, Hit@5, strict version accuracy, interval-correct temporal accuracy, implicit-change evidence hit, stale-version rate, indexing time, database size, and query latency aggregation.
+- [x] Run fingerprints, per-query JSONL checkpoints, resume, and error traces.
+- [x] Synthetic unit/integration tests for all three baselines.
+- The real ten-document corpus and manually verified thirty-query set are not yet present. Synthetic tests are not research results.
 
-## Immediate milestone: zero-GPU hypothesis smoke test
+## Remaining zero-GPU research milestone
 
-- [ ] Run the full test suite on veridiff-v1 and fix failures.
-- [x] Integrate the inherited PDF/TXT/Markdown parsers with immutable version ingestion (`VeriDiffEngine.ingest_file`).
-- [x] Persist nullable PDF `page_start` / `page_end` ranges on versioned chunks with an idempotent SQLite migration.
-- [x] Normalize each extracted PDF page before computing offsets so page spans match normalized text.
-- [ ] Build a small corpus of 10 versioned documentation pages, 3–4 versions each.
-- [ ] Prepare 30 manually verified questions: 10 current, 10 historical, 10 implicit-change.
-- [ ] Compare flat FTS5/BM25 against bitemporal-scoped FTS5 plus materialized delta retrieval.
-- [ ] Record Recall@5, temporal accuracy, implicit-change accuracy, indexing time, DB size, and query latency.
+- [ ] Curate 10 public documentation pages with 3–4 real revisions each, preserving per-version license and source attribution.
+- [ ] Create 30 original candidate questions and supporting quotations.
+- [ ] Manually verify all 30 gold annotations.
+- [ ] Run B1, B2, and B3 with the same query set and top-k=5.
+- [ ] Analyze paired retrieval differences, version conflation, implicit-change hit rate, latency, and index size.
+- [ ] Preserve raw JSONL traces and document a reproducible report.
 
 ## Not implemented yet
 

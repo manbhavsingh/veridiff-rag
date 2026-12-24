@@ -93,6 +93,21 @@ class VeriDiffEngine:
         )
 
     def search_changes(
-        self, query: str, *, doc_id: str | None = None, limit: int = 5
+        self,
+        query: str,
+        *,
+        doc_id: str | None = None,
+        canonical_uri: str | None = None,
+        as_of: str | None = None,
+        recorded_as_of: str | None = None,
+        limit: int = 5,
     ) -> list[dict[str, Any]]:
-        return self.store.search_deltas(query, doc_id=doc_id, limit=limit)
+        """Search changes, optionally restricting them to a bitemporal instant."""
+        return self.store.search_deltas(
+            query,
+            doc_id=doc_id,
+            canonical_uri=canonical_uri,
+            as_of=as_of,
+            recorded_as_of=recorded_as_of,
+            limit=limit,
+        )

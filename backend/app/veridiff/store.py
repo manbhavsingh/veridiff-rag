@@ -466,9 +466,21 @@ class VeriDiffStore:
             connection.close()
 
     def search_deltas(
-        self, query: str, *, doc_id: str | None = None, limit: int = 5
+        self,
+        query: str,
+        *,
+        doc_id: str | None = None,
+        canonical_uri: str | None = None,
+        as_of: str | None = None,
+        recorded_as_of: str | None = None,
+        limit: int = 5,
     ) -> list[dict[str, Any]]:
-        """Search materialized transitions through the FTS5 delta index."""
+        """Search materialized transitions, optionally bounded by bitemporal time.
+
+        A transition is visible only after its effective valid-time and after
+        its destination version was recorded. This prevents future changes
+        from leaking into historical/as-known-at retrieval.
+        """
         if limit <= 0:
             raise ValueError("limit must be greater than zero")
         terms = [token.replace('"', '""') for token in _TOKEN.findall(query)]
@@ -476,13 +488,35 @@ class VeriDiffStore:
             return []
         match_query = " OR ".join(f'"{term}"' for term in terms)
         sql = """SELECT f.delta_id, f.doc_id, f.from_version_id, f.to_version_id,
-                         f.section_path, f.change_type, f.diff_text
+                         f.section_path, f.change_type, f.diff_text, delta.effective_at
                   FROM vd_deltas_fts AS f
+                  JOIN vd_delta_units AS delta ON delta.delta_id = f.delta_id
+                  JOIN vd_documents AS d ON d.doc_id = f.doc_id
+                  JOIN vd_doc_versions AS target_v
+                    ON target_v.version_id = f.to_version_id
                   WHERE vd_deltas_fts MATCH ?"""
         parameters: list[Any] = [match_query]
         if doc_id is not None:
             sql += " AND f.doc_id = ?"
             parameters.append(doc_id)
+        if canonical_uri is not None:
+            sql += " AND d.canonical_uri = ?"
+            parameters.append(canonical_uri)
+        if as_of is not None:
+            valid_time = _normalize_timestamp(as_of, "as_of")
+            recorded_value = (
+                datetime.now(timezone.utc).isoformat()
+                if recorded_as_of is None else recorded_as_of
+            )
+            recorded_time = _normalize_timestamp(recorded_value, "recorded_as_of")
+            sql += """ AND delta.effective_at <= ?
+                       AND target_v.valid_from <= ?
+                       AND target_v.recorded_at <= ?"""
+            parameters.extend([valid_time, valid_time, recorded_time])
+        elif recorded_as_of is not None:
+            recorded_time = _normalize_timestamp(recorded_as_of, "recorded_as_of")
+            sql += " AND target_v.recorded_at <= ?"
+            parameters.append(recorded_time)
         sql += " ORDER BY f.rank LIMIT ?"
         parameters.append(limit)
         connection = self._connect()

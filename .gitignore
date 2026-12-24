@@ -18,3 +18,8 @@ build/
 experiments/results/*
 !experiments/results/.gitkeep
 experiments/datasets/private/*
+
+# Zero-GPU smoke-test outputs and locally collected corpus files
+results/smoke_test/
+data/smoke_test/downloads/
+data/smoke_test/corpus/snapshots/

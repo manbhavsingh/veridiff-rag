@@ -1,0 +1,1 @@
+"""Zero-GPU evaluation harness for evolving-document retrieval."""

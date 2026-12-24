@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "dataset_id": "veridiff-smoke-test-v1",
+  "status": "draft",
+  "description": "Ten versioned documentation pages for the CPU-only VeriDiff-RAG retrieval smoke test.",
+  "source_corpus": {
+    "name": "VersionQA-Software (candidate source corpus)",
+    "url": "https://huggingface.co/datasets/VersionRAG/VersionQA-Software",
+    "note": "Select only license-cleared Markdown snapshots and preserve each snapshot's own provenance. Do not reuse the source benchmark's questions as gold labels."
+  },
+  "documents": [
+    {
+      "doc_id": "REPLACE_WITH_STABLE_LOGICAL_ID",
+      "canonical_uri": "https://example.org/docs/REPLACE_WITH_STABLE_DOCUMENT_URI",
+      "source_id": "REPLACE_WITH_PROJECT_ID",
+      "project": "REPLACE_WITH_PROJECT_NAME",
+      "title": "REPLACE_WITH_DOCUMENT_TITLE",
+      "versions": [
+        {
+          "version_label": "REPLACE_WITH_RELEASE_OR_COMMIT_1",
+          "valid_from": "REPLACE_WITH_SOURCE_VALIDITY_TIMESTAMP",
+          "source_url": "https://example.org/repository/blob/REPLACE_WITH_IMMUTABLE_COMMIT/path/to/document.md",
+          "source_revision": "REPLACE_WITH_TAG_OR_COMMIT_SHA",
+          "retrieved_at": "REPLACE_WITH_ACTUAL_DOWNLOAD_TIMESTAMP",
+          "valid_from_basis": "REPLACE_WITH_RELEASE_PUBLISHED_AT_OR_COMMIT_TIMESTAMP",
+          "valid_from_evidence": "https://example.org/releases/REPLACE_WITH_RELEASE_OR_COMMIT",
+          "snapshot_path": "data/smoke_test/corpus/snapshots/REPLACE_DOC_ID/revision-1.md",
+          "sha256": "REPLACE_WITH_64_CHARACTER_SHA256",
+          "license": "REPLACE_WITH_LICENSE_FOR_THIS_FILE_REVISION",
+          "license_url": "https://example.org/path/to/license",
+          "attribution": "REPLACE_WITH_ORIGINAL_COPYRIGHT_AND_ATTRIBUTION"
+        },
+        {
+          "version_label": "REPLACE_WITH_RELEASE_OR_COMMIT_2",
+          "valid_from": "REPLACE_WITH_SOURCE_VALIDITY_TIMESTAMP",
+          "source_url": "https://example.org/repository/blob/REPLACE_WITH_IMMUTABLE_COMMIT/path/to/document.md",
+          "source_revision": "REPLACE_WITH_TAG_OR_COMMIT_SHA",
+          "retrieved_at": "REPLACE_WITH_ACTUAL_DOWNLOAD_TIMESTAMP",
+          "valid_from_basis": "REPLACE_WITH_RELEASE_PUBLISHED_AT_OR_COMMIT_TIMESTAMP",
+          "valid_from_evidence": "https://example.org/releases/REPLACE_WITH_RELEASE_OR_COMMIT",
+          "snapshot_path": "data/smoke_test/corpus/snapshots/REPLACE_DOC_ID/revision-2.md",
+          "sha256": "REPLACE_WITH_64_CHARACTER_SHA256",
+          "license": "REPLACE_WITH_LICENSE_FOR_THIS_FILE_REVISION",
+          "license_url": "https://example.org/path/to/license",
+          "attribution": "REPLACE_WITH_ORIGINAL_COPYRIGHT_AND_ATTRIBUTION"
+        },
+        {
+          "version_label": "REPLACE_WITH_RELEASE_OR_COMMIT_3",
+          "valid_from": "REPLACE_WITH_SOURCE_VALIDITY_TIMESTAMP",
+          "source_url": "https://example.org/repository/blob/REPLACE_WITH_IMMUTABLE_COMMIT/path/to/document.md",
+          "source_revision": "REPLACE_WITH_TAG_OR_COMMIT_SHA",
+          "retrieved_at": "REPLACE_WITH_ACTUAL_DOWNLOAD_TIMESTAMP",
+          "valid_from_basis": "REPLACE_WITH_RELEASE_PUBLISHED_AT_OR_COMMIT_TIMESTAMP",
+          "valid_from_evidence": "https://example.org/releases/REPLACE_WITH_RELEASE_OR_COMMIT",
+          "snapshot_path": "data/smoke_test/corpus/snapshots/REPLACE_DOC_ID/revision-3.md",
+          "sha256": "REPLACE_WITH_64_CHARACTER_SHA256",
+          "license": "REPLACE_WITH_LICENSE_FOR_THIS_FILE_REVISION",
+          "license_url": "https://example.org/path/to/license",
+          "attribution": "REPLACE_WITH_ORIGINAL_COPYRIGHT_AND_ATTRIBUTION"
+        }
+      ]
+    }
+  ]
+}

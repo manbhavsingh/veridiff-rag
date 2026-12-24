@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "dataset_id": "veridiff-smoke-test-v1",
+  "status": "draft",
+  "description": "Ten versioned documentation pages for the CPU-only VeriDiff-RAG retrieval smoke test.",
+  "source_corpus": {
+    "name": "VersionQA-Software (candidate source corpus)",
+    "url": "https://huggingface.co/datasets/VersionRAG/VersionQA-Software",
+    "note": "No source snapshots have been copied into this repository yet. Populate only after per-file license and provenance review."
+  },
+  "documents": []
+}

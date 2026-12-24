@@ -19,13 +19,19 @@
 
 ## Milestone 2 — Zero-GPU hypothesis smoke test
 
-- [ ] Collect 10 public versioned documentation pages, 3–4 revisions per page.
-- [ ] Store source URLs, release/version labels, valid-from dates, content hashes, and license/attribution information.
-- [ ] Create 30 manually verified questions: 10 current-version, 10 historical-version, 10 implicit-change.
-- [ ] Annotate gold document IDs, version IDs, chunk IDs, and delta IDs.
-- [ ] Compare B1 flat UAME FTS5/BM25 with B2 bitemporal-scoped FTS5 plus materialized delta retrieval.
-- [ ] Report Recall@5, strict temporal accuracy, implicit-change accuracy, indexing time, DB size, and query p50/p95 latency.
-- [ ] Store raw per-query JSONL traces and aggregate results with a versioned run config.
+- [x] Implement isolated experiment package under experiments/smoke_test.
+- [x] Implement B1 flat UAME FTS5/BM25 with one unique legacy snapshot path per revision.
+- [x] Implement B2 valid-time/recorded-time chunk retrieval using VeriDiff.
+- [x] Implement B3 time-filtered materialized-delta retrieval for implicit-change queries, with RRF fusion and no cross-index BM25-score comparison.
+- [x] Add corpus manifest validation for unique IDs, immutable snapshot paths, timezone-aware dates, source revision, per-version license/attribution, and SHA-256.
+- [x] Add draft question schema with exact quote checks and a manually_verified gate for official runs.
+- [x] Implement Recall@5, Hit@5, strict version accuracy, interval-correct temporal accuracy, implicit-change evidence hit, stale-version rate, indexing time, DB size, and query p50/p95.
+- [x] Implement run configuration fingerprints, environment metadata, resumable per-query JSONL checkpoints, and error traces.
+- [x] Add synthetic pytest coverage for the baseline adapters and checkpoint behavior.
+- [ ] Curate 10 real public documentation pages with 3–4 source-backed revisions each and per-version provenance/licenses.
+- [ ] Prepare 30 original candidate questions and gold evidence quotations.
+- [ ] Manually verify all 30 gold question annotations.
+- [ ] Execute B1/B2/B3 on the same verified query set and analyze the results.
 
 ## Milestone 3 — Conflict separation
 
