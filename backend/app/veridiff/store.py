@@ -474,15 +474,20 @@ class VeriDiffStore:
         as_of: str | None = None,
         recorded_as_of: str | None = None,
         limit: int = 5,
+        active_version_only: bool = False,
     ) -> list[dict[str, Any]]:
         """Search materialized transitions, optionally bounded by bitemporal time.
 
         A transition is visible only after its effective valid-time and after
         its destination version was recorded. This prevents future changes
-        from leaking into historical/as-known-at retrieval.
+        from leaking into historical/as-known-at retrieval. When
+        ``active_version_only`` is true, retain only transitions whose
+        destination version is active at ``as_of`` and ``recorded_as_of``.
         """
         if limit <= 0:
             raise ValueError("limit must be greater than zero")
+        if active_version_only and as_of is None:
+            raise ValueError("active_version_only requires an as_of timestamp")
         terms = [token.replace('"', '""') for token in _TOKEN.findall(query)]
         if not terms:
             return []
@@ -513,6 +518,17 @@ class VeriDiffStore:
                        AND target_v.valid_from <= ?
                        AND target_v.recorded_at <= ?"""
             parameters.extend([valid_time, valid_time, recorded_time])
+            if active_version_only:
+                sql += """ AND EXISTS (
+                           SELECT 1
+                           FROM vd_version_intervals AS active_i
+                           WHERE active_i.version_id = target_v.version_id
+                             AND active_i.valid_from <= ?
+                             AND (active_i.valid_to IS NULL OR ? < active_i.valid_to)
+                             AND active_i.recorded_from <= ?
+                             AND (active_i.recorded_to IS NULL OR ? < active_i.recorded_to)
+                       )"""
+                parameters.extend([valid_time, valid_time, recorded_time, recorded_time])
         elif recorded_as_of is not None:
             recorded_time = _normalize_timestamp(recorded_as_of, "recorded_as_of")
             sql += " AND target_v.recorded_at <= ?"

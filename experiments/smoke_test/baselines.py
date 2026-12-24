@@ -232,6 +232,7 @@ class B2Adapter:
             as_of=question["target_valid_time"],
             recorded_as_of=question.get("recorded_as_of"),
             limit=top_k,
+            active_version_only=True,
         )
         candidates: list[dict[str, Any]] = []
         for rank, hit in enumerate(chunk_hits, start=1):

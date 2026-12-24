@@ -101,8 +101,9 @@ class VeriDiffEngine:
         as_of: str | None = None,
         recorded_as_of: str | None = None,
         limit: int = 5,
+        active_version_only: bool = False,
     ) -> list[dict[str, Any]]:
-        """Search changes, optionally restricting them to a bitemporal instant."""
+        """Search changes, optionally restricting them to an active bitemporal version."""
         return self.store.search_deltas(
             query,
             doc_id=doc_id,
@@ -110,4 +111,5 @@ class VeriDiffEngine:
             as_of=as_of,
             recorded_as_of=recorded_as_of,
             limit=limit,
+            active_version_only=active_version_only,
         )
