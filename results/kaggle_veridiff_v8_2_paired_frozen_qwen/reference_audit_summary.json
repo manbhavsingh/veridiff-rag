@@ -1,0 +1,20 @@
+{
+  "question_count": 30,
+  "source_span_checks_present": 30,
+  "source_span_mismatch_count": 0,
+  "human_review_completed": false,
+  "current_source_repositories": [
+    "astral-sh/ruff",
+    "colinhacks/zod",
+    "encode/httpx",
+    "fastapi/fastapi",
+    "huggingface/transformers",
+    "mkdocs/mkdocs",
+    "pydantic/pydantic",
+    "tiangolo/sqlmodel",
+    "vitejs/vite"
+  ],
+  "repository_disjoint_template": "/kaggle/working/veridiff-rag/results/full_strategy/kaggle_veridiff_v8_2_paired_frozen_qwen_20261224/v8_structured_delta/repository_disjoint_annotation_template.csv",
+  "review_sheet": "/kaggle/working/veridiff-rag/results/full_strategy/kaggle_veridiff_v8_2_paired_frozen_qwen_20261224/v8_structured_delta/answer_reference_audit_review.csv",
+  "interpretation": "Source-span substring checks are integrity checks only. They do not establish semantic answer correctness, temporal interpretation, or citation validity. Human review remains required."
+}
