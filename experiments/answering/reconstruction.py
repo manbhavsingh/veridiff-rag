@@ -12,6 +12,8 @@ verification provenance. Unreconstructable states stay UNKNOWN.
 
 from __future__ import annotations
 
+import difflib
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal, Sequence
 
@@ -352,6 +354,192 @@ def format_transitions_for_prompt(transitions: Sequence[EvidenceTransition]) -> 
             lines.append(f"CHANGE_RECORD: {item.change_description}")
         if item.retrieval_channel:
             lines.append(f"SOURCE: {item.retrieval_channel}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "between", "by", "can", "compared",
+    "did", "do", "does", "documentation", "docs", "for", "from", "how", "in", "is",
+    "it", "of", "on", "or", "say", "says", "that", "the", "to", "what", "when",
+    "which", "with", "version",
+})
+_DIRECTIVE_BONUS_RE = re.compile(
+    r"(?:\.\.\s*(?:deprecated|versionadded|versionchanged|note|warning)::|\bdeprecated\b|\bremoved\b)",
+    re.IGNORECASE,
+)
+
+
+def extract_relevant_window(
+    text: str | None,
+    query: str | None = None,
+    *,
+    max_chars: int = 2400,
+) -> str:
+    """Select the highest-scoring contiguous verbatim window when text exceeds max_chars.
+
+    Replaces blind prefix truncation (`text[:max_chars]`), which caused late
+    directives (e.g., Django 5.1 deprecation notes, Flask `person=name`, and
+    Celery retry options) to be silently cut off. Never alters or invents text.
+    """
+    raw = str(text or "").strip()
+    if len(raw) <= max_chars:
+        return raw
+    q_terms = {
+        t for t in re.findall(r"[a-z0-9_]+", (query or "").casefold())
+        if len(t) >= 2 and t not in _STOPWORDS
+    }
+    if not q_terms:
+        return raw[:max_chars].rstrip() + " ..."
+
+    lines = raw.splitlines(keepends=True)
+    if len(lines) <= 1:
+        # Single long line: center around best keyword match.
+        low = raw.casefold()
+        positions = [low.find(t) for t in q_terms if low.find(t) >= 0]
+        if not positions:
+            return raw[:max_chars].rstrip() + " ..."
+        center = min(positions)
+        start = max(0, center - max_chars // 3)
+        end = min(len(raw), start + max_chars)
+        start = max(0, end - max_chars)
+        prefix = "... " if start > 0 else ""
+        suffix = " ..." if end < len(raw) else ""
+        return prefix + raw[start:end].strip() + suffix
+
+    # Score each line by distinct matching query terms + directive bonus.
+    line_scores: list[float] = []
+    for line in lines:
+        low = line.casefold()
+        tokens = set(re.findall(r"[a-z0-9_]+", low))
+        score = float(len(tokens & q_terms))
+        if _DIRECTIVE_BONUS_RE.search(line):
+            score += 0.75
+        line_scores.append(score)
+
+    best_score = -1.0
+    best_span = (0, len(lines))
+    for start in range(len(lines)):
+        length = 0
+        total = 0.0
+        end = start
+        while end < len(lines) and length + len(lines[end]) <= max_chars:
+            length += len(lines[end])
+            total += line_scores[end]
+            end += 1
+        if end == start:
+            # Always advance by at least 1 line so super-long lines don't stall.
+            end = start + 1
+            total = line_scores[start]
+        if total > best_score:
+            best_score = total
+            best_span = (start, end)
+
+    s_idx, e_idx = best_span
+    window = "".join(lines[s_idx:e_idx]).strip()
+    if len(window) > max_chars:
+        window = window[:max_chars].rstrip()
+    prefix = "...\n" if s_idx > 0 else ""
+    suffix = "\n..." if e_idx < len(lines) else ""
+    return prefix + window + suffix
+
+
+def compute_focused_diff(
+    old_text: str | None,
+    new_text: str | None,
+    *,
+    context_lines: int = 2,
+    max_chars: int = 2000,
+) -> str:
+    """Return a concise unified diff highlighting exact changed lines.
+
+    Keeps `-`/`+` deltas visible even when surrounding sections are large,
+    preventing vague summaries like "a note was added" without naming the
+    exact changed API symbol or behavior.
+    """
+    old_lines = (old_text or "").splitlines()
+    new_lines = (new_text or "").splitlines()
+    diff = list(
+        difflib.unified_diff(
+            old_lines,
+            new_lines,
+            fromfile="before",
+            tofile="after",
+            n=context_lines,
+            lineterm="",
+        )
+    )
+    body = [ln for ln in diff if not ln.startswith(("--- ", "+++ "))]
+    joined = "\n".join(body).strip()
+    if not joined:
+        return ""
+    if len(joined) > max_chars:
+        return joined[:max_chars].rstrip() + "\n..."
+    return joined
+
+
+def format_transitions_v13(
+    transitions: Sequence[EvidenceTransition],
+    query: str | None = None,
+    *,
+    max_chars_per_side: int = 2400,
+) -> str:
+    """Render EvidenceTransition objects with query-aware windowing & focused diffs.
+
+    Combines V11's concise, validator-friendly layout with:
+    1. Query-focused verbatim snippet windowing (fixes V12 Celery truncation).
+    2. Focused unified diff hunks for MODIFIED transitions (surfaces exact
+       changed symbols/API names without flooding context with unchanged lines).
+    """
+    blocks: list[str] = []
+    for item in transitions:
+        section = (
+            (item.after.provenance.section_path if item.after.provenance else None)
+            or (item.before.provenance.section_path if item.before.provenance else None)
+            or ""
+        )
+        sec_suffix = f" | Section: {section}" if section else ""
+        if item.change_type == "MODIFIED":
+            lines = [
+                f"{item.evidence_id} | MODIFIED ({item.from_version_label} -> {item.to_version_label}){sec_suffix}"
+            ]
+            focused = compute_focused_diff(
+                item.before.text if item.before.status == "PRESENT" else "",
+                item.after.text if item.after.status == "PRESENT" else "",
+                context_lines=2,
+                max_chars=max_chars_per_side,
+            )
+            if focused:
+                lines.append(f"Changed lines (diff):\n{focused}")
+            else:
+                if item.before.status == "PRESENT" and item.before.text:
+                    lines.append(f"Before ({item.from_version_label}):\n{extract_relevant_window(item.before.text, query, max_chars=max_chars_per_side // 2)}")
+                if item.after.status == "PRESENT" and item.after.text:
+                    lines.append(f"After ({item.to_version_label}):\n{extract_relevant_window(item.after.text, query, max_chars=max_chars_per_side // 2)}")
+        elif item.change_type == "ADDED":
+            lines = [
+                f"{item.evidence_id} | ADDED ({item.from_version_label} -> {item.to_version_label}){sec_suffix}"
+            ]
+            lines.append(
+                f"Before ({item.from_version_label}): "
+                + ("absent (verified in snapshot)" if item.before.status == "VERIFIED_ABSENT" else "unknown")
+            )
+            if item.after.status == "PRESENT" and item.after.text:
+                lines.append(f"After ({item.to_version_label}):\n{extract_relevant_window(item.after.text, query, max_chars=max_chars_per_side)}")
+        elif item.change_type == "REMOVED":
+            lines = [
+                f"{item.evidence_id} | REMOVED ({item.from_version_label} -> {item.to_version_label}){sec_suffix}"
+            ]
+            if item.before.status == "PRESENT" and item.before.text:
+                lines.append(f"Before ({item.from_version_label}):\n{extract_relevant_window(item.before.text, query, max_chars=max_chars_per_side)}")
+            lines.append(
+                f"After ({item.to_version_label}): "
+                + ("absent (verified in snapshot)" if item.after.status == "VERIFIED_ABSENT" else "unknown")
+            )
+        else:
+            lines = [f"{item.evidence_id} | Version {item.to_version_label}{sec_suffix}"]
+            if item.after.status == "PRESENT" and item.after.text:
+                lines.append(extract_relevant_window(item.after.text, query, max_chars=max_chars_per_side))
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
 

@@ -25,7 +25,7 @@ from experiments.answering.prompts import validate_prompt_output_detailed
 from experiments.answering.reconstruction import (
     EvidenceTransition,
     SnapshotAbsenceVerifier,
-    format_transitions_concise,
+    format_transitions_v13,
     reconstruct_from_chunk_hit,
     reconstruct_from_delta_hit,
 )
@@ -257,8 +257,9 @@ def _build_v12_prompt(question: str, category: str, evidence_text: str) -> tuple
         ex = '{"change": null, "before": null, "after": "The option defaulted to false.", "effective_version": "1.0", "evidence_ids": ["e1"]}'
     else:
         rule = (
-            'Put ONE concise sentence naming the exact API, behavior, or text that changed '
-            'in "change". Put concise source-grounded states in "before" and "after" '
+            'Put ONE concise sentence naming the EXACT changed API symbol, parameter, '
+            'directive, or behavior in "change" (never write vague summaries like "a note was added"). '
+            'Put concise verbatim source-grounded states in "before" and "after" '
             '(use null only if verified absent). Set "effective_version" to the exact '
             "destination version label."
         )
@@ -713,11 +714,8 @@ def query_veridiff(req: QueryRequest) -> dict[str, Any]:
             "retrieval_channel": t.retrieval_channel,
         })
 
-    # Build concise evidence text for V12 prompt
-    clipped_transitions = []
-    for t in transitions:
-        clipped_transitions.append(t)
-    ev_text = _clip(format_transitions_concise(clipped_transitions), 16_000)
+    # Build V13 evidence text: query-aware snippet windowing + focused unified diffs
+    ev_text = _clip(format_transitions_v13(transitions, query=req.question, max_chars_per_side=3200), 18_000)
     sys_prompt, user_prompt = _build_v12_prompt(req.question, req.category, ev_text)
 
     retrieval_ms = round((time.perf_counter() - started) * 1000.0, 2)
