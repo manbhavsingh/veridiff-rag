@@ -28,3 +28,6 @@ data/smoke_test/corpus/snapshots/
 .permanent/
 .vercel
 .env*
+frontend/node_modules/
+frontend/.next/
+frontend/out/

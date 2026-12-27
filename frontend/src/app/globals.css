@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #08090c;
+  --bg-elevated: #0e1015;
+  --surface: #12151c;
+  --surface-2: #181c26;
+  --border: #232836;
+  --border-strong: #31384a;
+  --text: #f4f6fb;
+  --text-2: #cbd5e1;
+  --muted: #8b95a7;
+  --faint: #556075;
+  --accent: #38bdf8;
+  --emerald: #10b981;
+  --violet: #a78bfa;
+  --amber: #f59e0b;
+  --rose: #f43f5e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.mono {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.card-hover {
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.card-hover:hover {
+  border-color: var(--border-strong);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #272e3f;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #384158;
+}

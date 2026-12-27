@@ -106,3 +106,23 @@ def test_api_ingest_new_document_and_version() -> None:
     diffs = api.get_document_diffs(doc_id="user_test_policy", limit=10)
     assert diffs["count"] == 1
     assert diffs["deltas"][0]["change_type"] == "MODIFIED"
+
+
+def test_api_benchmarks_and_compare() -> None:
+    bm = api.get_benchmarks()
+    assert len(bm["ablation"]) >= 6
+    assert len(bm["held_out_questions"]) == 9
+    assert bm["dev_vs_held_out"]["held_out"]["semantic_ver_acc"] == "9/9"
+
+    cmp_res = api.compare_naive_vs_veridiff(
+        api.CompareRequest(
+            question="In Django 4.2, how does register_converter() work?",
+            category="historical",
+            doc_id="django_url_dispatch",
+            as_of="2023-04-03T08:24:35Z",
+            top_k=2,
+        )
+    )
+    assert cmp_res["naive"]["label"] == "Naive Latest-Only RAG"
+    assert cmp_res["veridiff"]["label"] == "VeriDiff-RAG (Bitemporal + Delta RRF)"
+    assert cmp_res["version_divergence"] is True

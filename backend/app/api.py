@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -40,6 +41,13 @@ app = FastAPI(
     title="VeriDiff-RAG API",
     description="Deterministic diff-indexed bitemporal RAG with optional Gemini API structured Q&A.",
     version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -207,6 +215,14 @@ class QueryRequest(BaseModel):
 class DiffSandboxRequest(BaseModel):
     old_text: str = Field(..., min_length=1, max_length=50_000)
     new_text: str = Field(..., min_length=1, max_length=50_000)
+
+
+class CompareRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=500)
+    category: Literal["current", "historical", "implicit_change"] = "historical"
+    doc_id: str | None = None
+    as_of: str | None = None
+    top_k: int = Field(default=3, ge=1, le=5)
 
 
 class IngestDocumentRequest(BaseModel):
@@ -452,6 +468,189 @@ def diff_sandbox(req: DiffSandboxRequest) -> dict[str, Any]:
             }
             for d in deltas
         ],
+    }
+
+
+@app.get("/api/benchmarks")
+def get_benchmarks() -> dict[str, Any]:
+    """Return verified Kaggle Tesla T4 evaluation metrics (V10 -> V11 -> V12 + blind held-out)."""
+    return {
+        "hardware": "Kaggle Tesla T4 (14.56 GiB VRAM)",
+        "model": "Qwen/Qwen3-4B (NF4 4-bit + double quant, fp16)",
+        "ablation": [
+            {"id": "V10 E0", "label": "V10 E0 · Baseline", "split": "dev", "token_f1": 0.0370, "json_valid": 1, "strict_valid": 0, "ver_acc": 1, "n": 9, "latency_s": 42.4, "note": "Raw baseline evidence + generic prompt"},
+            {"id": "V10 E1", "label": "V10 E1 · Ev Only", "split": "dev", "token_f1": 0.0000, "json_valid": 2, "strict_valid": 0, "ver_acc": 2, "n": 9, "latency_s": 42.0, "note": "Corrected evidence without prompt rules"},
+            {"id": "V10 E2", "label": "V10 E2 · Prompt", "split": "dev", "token_f1": 0.3150, "json_valid": 8, "strict_valid": 7, "ver_acc": 8, "n": 9, "latency_s": 40.9, "note": "Category-specific null rules + 80w limit"},
+            {"id": "V11 A0", "label": "V11 A0 · RST", "split": "dev", "token_f1": 0.2515, "json_valid": 5, "strict_valid": 2, "ver_acc": 5, "n": 9, "latency_s": 43.7, "note": "RST heading parser (8 -> 202 chunks)"},
+            {"id": "V11 A1", "label": "V11 A1 · Concise", "split": "dev", "token_f1": 0.3559, "json_valid": 7, "strict_valid": 7, "ver_acc": 6, "n": 9, "latency_s": 41.0, "note": "Concise old_text/new_text renderer"},
+            {"id": "V11 A2", "label": "V11 A2 · Chat", "split": "dev", "token_f1": 0.4169, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 13.0, "note": "Qwen3 chat template (enable_thinking=False)"},
+            {"id": "V11 A3", "label": "V11 A3 · 1-Sent", "split": "dev", "token_f1": 0.4581, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 10.3, "note": "1-sentence rule + abstract JSON example"},
+            {"id": "V12 Dev", "label": "V12 · Full+Alias", "split": "dev", "token_f1": 0.6074, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 9.9, "note": "clip(4500) + temporal alias resolution"},
+        ],
+        "dev_vs_held_out": {
+            "dev": {
+                "run_id": "veridiff_v12_dev_20261227T062047Z",
+                "repos": ["django", "flask", "sqlalchemy"],
+                "n": 9,
+                "chunks": 202,
+                "deltas": 11,
+                "recall_at_5": 0.8889,
+                "recall_hits": "8/9",
+                "json_valid": "9/9",
+                "ev_ids_valid": "9/9",
+                "exact_ver_acc": "9/9",
+                "semantic_ver_acc": "9/9",
+                "token_f1": 0.6074,
+                "f1_current": 0.6467,
+                "f1_historical": 0.6204,
+                "f1_implicit": 0.5552,
+                "latency_s": 9.9,
+            },
+            "held_out": {
+                "run_id": "veridiff_v12_held_out_20261227T063312Z",
+                "kernel_url": "https://www.kaggle.com/code/manbhavsingh8860/veridiff-rag-v12-frozen-held-out-evaluation",
+                "repos": ["celery", "pytest", "numpy"],
+                "n": 9,
+                "chunks": 357,
+                "deltas": 113,
+                "recall_at_5": 1.0,
+                "recall_hits": "9/9",
+                "json_valid": "9/9",
+                "ev_ids_valid": "9/9",
+                "exact_ver_acc": "6/9",
+                "semantic_ver_acc": "9/9",
+                "token_f1": 0.2797,
+                "ci_95": [0.1173, 0.4307],
+                "f1_current": 0.3847,
+                "f1_historical": 0.3314,
+                "f1_implicit": 0.1230,
+                "latency_s": 15.7,
+            },
+        },
+        "held_out_questions": [
+            {"query_id": "pytest_fixture_scopes_historical", "category": "historical", "f1": 0.621, "pred_ver": "7.0.0", "gold_ver": "7.0.0", "verdict": "Correct"},
+            {"query_id": "pytest_fixture_scopes_current", "category": "current", "f1": 0.542, "pred_ver": "8.3.0", "gold_ver": "8.3.0", "verdict": "Correct"},
+            {"query_id": "numpy_quickstart_arrays_current", "category": "current", "f1": 0.483, "pred_ver": "2.0.0", "gold_ver": "v2.0.0", "verdict": "Factually correct (v-prefix)"},
+            {"query_id": "celery_task_retry_options_historical", "category": "historical", "f1": 0.143, "pred_ver": "5.2.0", "gold_ver": "5.2.0", "verdict": "Correct ('True'), short-gold F1 penalty"},
+            {"query_id": "celery_task_retry_options_implicit", "category": "implicit_change", "f1": 0.080, "pred_ver": "5.3.0", "gold_ver": "5.3.0", "verdict": "Too vague (omitted Task.dont_autoretry_for)"},
+            {"query_id": "pytest_fixture_scopes_implicit", "category": "implicit_change", "f1": 0.129, "pred_ver": "7.4.0", "gold_ver": "7.4.0", "verdict": "Too vague (omitted LIFO teardown rule)"},
+            {"query_id": "numpy_quickstart_arrays_implicit", "category": "implicit_change", "f1": 0.160, "pred_ver": "2.0", "gold_ver": "v2.0.0", "verdict": "Too vague (omitted vstack alias)"},
+            {"query_id": "celery_task_retry_options_current", "category": "current", "f1": 0.129, "pred_ver": "5.4.0", "gold_ver": "5.4.0", "verdict": "Miss (section truncated past clip 4500)"},
+            {"query_id": "numpy_quickstart_arrays_historical", "category": "historical", "f1": 0.231, "pred_ver": "1.24.0", "gold_ver": "v1.24.0", "verdict": "Miss (wrong method 'empty' vs rand/randn)"},
+        ],
+    }
+
+
+@app.post("/api/compare")
+def compare_naive_vs_veridiff(req: CompareRequest) -> dict[str, Any]:
+    """Compare naive unfiltered FTS5 retrieval against bitemporal VeriDiff-RAG."""
+    STATE.ensure_loaded()
+    assert STATE.adapter is not None and STATE.engine is not None
+
+    all_times = [
+        _utc(v["valid_from"])
+        for d in STATE.manifest.get("documents", [])
+        for v in d.get("versions", [])
+    ]
+    latest_time = max(all_times) if all_times else "2026-01-01T00:00:00Z"
+
+    target_doc = STATE.docs_by_id.get(req.doc_id) if req.doc_id else None
+    if req.doc_id and target_doc is None:
+        raise HTTPException(status_code=404, detail=f"Unknown doc_id: {req.doc_id}")
+
+    if req.as_of:
+        vd_time = req.as_of
+    elif target_doc is not None and req.category == "historical":
+        vd_time = min(target_doc["versions"], key=lambda v: _utc(v["valid_from"]))["valid_from"]
+    elif target_doc is not None:
+        vd_time = max(target_doc["versions"], key=lambda v: _utc(v["valid_from"]))["valid_from"]
+    else:
+        vd_time = latest_time
+
+    # Naive baseline: always queries the latest snapshot (no as-of temporal filter, no delta fusion)
+    naive_q = {
+        "query_id": "naive_cmp",
+        "category": "current",
+        "question": req.question,
+        "target_valid_time": latest_time,
+    }
+    naive_hits = STATE.adapter.search_chunks(naive_q, top_k=req.top_k * 2)
+    if req.doc_id:
+        filtered = [h for h in naive_hits if h.get("document_id") == req.doc_id]
+        if filtered:
+            naive_hits = filtered
+    naive_hits = naive_hits[: req.top_k]
+
+    # VeriDiff-RAG: bitemporal as-of lookup + delta RRF fusion for implicit_change
+    vd_q = {
+        "query_id": "vd_cmp",
+        "category": req.category,
+        "question": req.question,
+        "target_valid_time": vd_time,
+    }
+    vd_hits = STATE.adapter.search_b3(vd_q, top_k=req.top_k * 2, rrf_k=60)
+    if req.doc_id:
+        filtered = [h for h in vd_hits if h.get("document_id") == req.doc_id]
+        if filtered:
+            vd_hits = filtered
+    vd_hits = vd_hits[: req.top_k]
+
+    def _slim(hits: list[dict[str, Any]], as_of_ts: str) -> list[dict[str, Any]]:
+        out = []
+        for idx, h in enumerate(hits, start=1):
+            ev_type = h.get("evidence_type", "chunk")
+            doc_id = h.get("document_id")
+            if ev_type == "delta":
+                out.append({
+                    "rank": idx,
+                    "evidence_type": "delta",
+                    "change_type": h.get("change_type"),
+                    "document_id": doc_id,
+                    "section_path": h.get("section_path"),
+                    "from_version": h.get("from_version_label"),
+                    "to_version": h.get("to_version_label"),
+                    "snippet": _clip(h.get("new_text") or h.get("old_text") or h.get("diff_text"), 360),
+                    "old_snippet": _clip(h.get("old_text"), 240) if h.get("old_text") else None,
+                })
+            else:
+                lbl = STATE.label_at(doc_id, as_of_ts, str(h.get("version_label") or "unknown"))
+                out.append({
+                    "rank": idx,
+                    "evidence_type": "chunk",
+                    "change_type": "UNCHANGED",
+                    "document_id": doc_id,
+                    "section_path": h.get("section_path"),
+                    "from_version": None,
+                    "to_version": lbl,
+                    "snippet": _clip(h.get("text"), 360),
+                    "old_snippet": None,
+                })
+        return out
+
+    naive_slim = _slim(naive_hits, latest_time)
+    vd_slim = _slim(vd_hits, vd_time)
+
+    # Detect stale/version mismatch
+    naive_vers = sorted({x["to_version"] for x in naive_slim if x.get("to_version")})
+    vd_vers = sorted({x["to_version"] for x in vd_slim if x.get("to_version")})
+
+    return {
+        "question": req.question,
+        "category": req.category,
+        "naive": {
+            "label": "Naive Latest-Only RAG",
+            "queried_time": latest_time,
+            "versions_returned": naive_vers,
+            "hits": naive_slim,
+        },
+        "veridiff": {
+            "label": "VeriDiff-RAG (Bitemporal + Delta RRF)",
+            "queried_time": vd_time,
+            "versions_returned": vd_vers,
+            "hits": vd_slim,
+        },
+        "version_divergence": naive_vers != vd_vers,
+        "delta_hits_in_veridiff": sum(1 for x in vd_slim if x["evidence_type"] == "delta"),
     }
 
 
