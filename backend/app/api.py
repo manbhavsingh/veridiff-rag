@@ -108,6 +108,89 @@ class _RuntimeState:
                 return label
         return fallback
 
+    def _refresh_stats_locked(self) -> None:
+        assert self.engine is not None
+        conn = self.engine.store._connect()
+        try:
+            docs = conn.execute("SELECT COUNT(*) FROM vd_documents").fetchone()[0]
+            vers = conn.execute("SELECT COUNT(*) FROM vd_doc_versions").fetchone()[0]
+            chunks = conn.execute("SELECT COUNT(*) FROM vd_chunks").fetchone()[0]
+            deltas = conn.execute("SELECT COUNT(*) FROM vd_delta_units").fetchone()[0]
+        finally:
+            conn.close()
+        self.index_stats = {
+            **self.index_stats,
+            "documents": docs,
+            "versions": vers,
+            "chunks": chunks,
+            "deltas": deltas,
+            "logical_documents": docs,
+            "indexed_snapshots": vers,
+        }
+
+    def ingest_user_document(self, req: IngestDocumentRequest) -> dict[str, Any]:
+        self.ensure_loaded()
+        with self._lock:
+            assert self.engine is not None and self.adapter is not None
+            doc_id = req.doc_id.strip()
+            existing = self.docs_by_id.get(doc_id)
+            canonical_uri = (
+                existing["canonical_uri"]
+                if existing is not None
+                else f"user://upload/{doc_id}"
+            )
+            valid_from = _utc(req.valid_from) if req.valid_from else datetime.now(timezone.utc).isoformat(timespec="microseconds")
+            result = self.engine.ingest(
+                canonical_uri,
+                req.content,
+                valid_from=valid_from,
+                version_label=req.version_label.strip(),
+                source_id=req.source_id.strip() or "user_upload",
+            )
+            store_doc_id = result["doc_id"]
+            version_id = result["version_id"]
+            self.adapter.documents[store_doc_id] = doc_id
+            self.adapter.labels[(store_doc_id, version_id)] = result["version_label"]
+
+            if existing is None:
+                title = (req.title or doc_id).strip()
+                project = (req.project or title).strip()
+                doc_entry: dict[str, Any] = {
+                    "doc_id": doc_id,
+                    "project": project,
+                    "title": title,
+                    "source_id": req.source_id.strip() or "user_upload",
+                    "canonical_uri": canonical_uri,
+                    "split": "user",
+                    "versions": [
+                        {"version_label": result["version_label"], "valid_from": valid_from}
+                    ],
+                }
+                self.manifest.setdefault("documents", []).append(doc_entry)
+                self.docs_by_id[doc_id] = doc_entry
+            elif result.get("changed"):
+                existing["versions"].append(
+                    {"version_label": result["version_label"], "valid_from": valid_from}
+                )
+                doc_entry = existing
+            else:
+                doc_entry = existing
+
+            sv = sorted(doc_entry["versions"], key=lambda v: _utc(v["valid_from"]))
+            spans: list[tuple[str, str | None, str]] = []
+            for idx, ver in enumerate(sv):
+                end = _utc(sv[idx + 1]["valid_from"]) if idx + 1 < len(sv) else None
+                spans.append((_utc(ver["valid_from"]), end, ver["version_label"]))
+            self.intervals[doc_id] = spans
+            self._refresh_stats_locked()
+            return {
+                **result,
+                "external_doc_id": doc_id,
+                "canonical_uri": canonical_uri,
+                "valid_from": valid_from,
+                "index_stats": self.index_stats,
+            }
+
 
 STATE = _RuntimeState()
 
@@ -124,6 +207,16 @@ class QueryRequest(BaseModel):
 class DiffSandboxRequest(BaseModel):
     old_text: str = Field(..., min_length=1, max_length=50_000)
     new_text: str = Field(..., min_length=1, max_length=50_000)
+
+
+class IngestDocumentRequest(BaseModel):
+    doc_id: str = Field(..., min_length=2, max_length=80, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
+    title: str | None = Field(default=None, max_length=200)
+    project: str | None = Field(default=None, max_length=100)
+    version_label: str = Field(..., min_length=1, max_length=60)
+    valid_from: str | None = Field(default=None, max_length=64)
+    content: str = Field(..., min_length=1, max_length=200_000)
+    source_id: str = Field(default="user_upload", max_length=80)
 
 
 def _clip(text: str | None, max_chars: int = 4500) -> str:
@@ -299,6 +392,14 @@ def list_documents() -> dict[str, Any]:
     return {"documents": docs}
 
 
+@app.post("/api/documents")
+def ingest_document(req: IngestDocumentRequest) -> dict[str, Any]:
+    try:
+        return STATE.ingest_user_document(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/diff")
 def get_document_diffs(
     doc_id: str = Query(..., description="Document ID from /api/documents"),
@@ -369,7 +470,12 @@ def query_veridiff(req: QueryRequest) -> dict[str, Any]:
     elif target_doc is not None:
         target_time = max(target_doc["versions"], key=lambda v: _utc(v["valid_from"]))["valid_from"]
     else:
-        target_time = "2026-01-01T00:00:00Z"
+        all_times = [
+            _utc(v["valid_from"])
+            for d in STATE.manifest.get("documents", [])
+            for v in d.get("versions", [])
+        ]
+        target_time = max(all_times) if all_times else datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
     q_dict: dict[str, Any] = {
         "query_id": "web_query",

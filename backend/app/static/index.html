@@ -133,6 +133,7 @@
     }
     .split-development { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(16,185,129,0.25); }
     .split-held_out { color: var(--violet); background: var(--violet-soft); border-color: rgba(167,139,250,0.25); }
+    .split-user { color: var(--accent); background: var(--accent-soft); border-color: rgba(56,189,248,0.28); }
 
     .sidebar-foot {
       padding-top: 12px; border-top: 1px solid var(--border);
@@ -395,6 +396,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13 6l-2 12"/></svg>
         Live Diff Sandbox
       </button>
+      <button class="nav-btn" data-nav="add" onclick="showTab('add')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Add Document
+      </button>
 
       <div class="nav-label" style="margin-top:12px;">Indexed Corpus</div>
       <div class="repo-list" id="sidebarRepos">
@@ -428,6 +433,7 @@
         <button class="nav-btn active" data-nav="qa" onclick="showTab('qa')">Ask &amp; Verify</button>
         <button class="nav-btn" data-nav="diff" onclick="showTab('diff')">Diff Explorer</button>
         <button class="nav-btn" data-nav="sandbox" onclick="showTab('sandbox')">Sandbox</button>
+        <button class="nav-btn" data-nav="add" onclick="showTab('add')">+ Add Doc</button>
       </div>
 
       <main class="content">
@@ -550,12 +556,73 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
           </div>
           <div id="sandboxOutput"></div>
         </section>
+
+        <!-- Tab 4: Add Document / Version -->
+        <section id="tab-add" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Ingest document or new version</span>
+              <span class="meta">deterministic section parse · FTS5 index · Myers diff</span>
+            </div>
+
+            <div class="samples">
+              <button class="chip" type="button" id="modeNewBtn" onclick="setAddMode('new')">New Document</button>
+              <button class="chip" type="button" id="modeVerBtn" onclick="setAddMode('version')">Add Version to Existing</button>
+              <label class="chip" style="cursor:pointer;">
+                Upload .md / .rst / .txt
+                <input type="file" id="addFile" accept=".md,.rst,.txt,.markdown,text/plain,text/markdown" style="display:none;" onchange="handleDocFile(event)" />
+              </label>
+            </div>
+
+            <div id="existingDocWrap" class="hidden" style="margin-bottom:12px;">
+              <label class="field" for="addExistingDoc">Target Existing Document</label>
+              <select id="addExistingDoc" onchange="pickExistingDoc()"></select>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label class="field" for="addDocId">Document ID (slug)</label>
+                <input id="addDocId" type="text" placeholder="e.g. my_api_docs" />
+              </div>
+              <div>
+                <label class="field" for="addProject">Project / Title</label>
+                <input id="addProject" type="text" placeholder="e.g. My API" />
+              </div>
+              <div>
+                <label class="field" for="addVersion">Version Label</label>
+                <input id="addVersion" type="text" placeholder="e.g. 1.0" />
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <div>
+                <label class="field" for="addValidFrom">Valid From (ISO-8601 UTC, optional)</label>
+                <input id="addValidFrom" type="text" placeholder="Defaults to current UTC time" />
+              </div>
+              <div>
+                <label class="field" for="addSourceId">Source ID</label>
+                <input id="addSourceId" type="text" value="user_upload" />
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="field" for="addContent">Document Content (Markdown or reST)</label>
+              <textarea id="addContent" style="min-height:220px;" placeholder="# Service Config&#10;&#10;Default timeout is 30 seconds.&#10;&#10;## Authentication&#10;&#10;Use bearer tokens."></textarea>
+            </div>
+
+            <div class="actions">
+              <span class="meta">Session-scoped: indexed immediately in live SQLite/FTS5; resets on serverless cold start.</span>
+              <button class="btn-primary" id="addBtn" type="button" onclick="submitDocument()">Ingest &amp; Index</button>
+            </div>
+          </div>
+          <div id="addOutput"></div>
+        </section>
       </main>
     </div>
   </div>
 
   <script>
-    const VIEW_TITLES = { qa: "Ask & Verify", diff: "Repo Diff Explorer", sandbox: "Live Diff Sandbox" };
+    const VIEW_TITLES = { qa: "Ask & Verify", diff: "Repo Diff Explorer", sandbox: "Live Diff Sandbox", add: "Add Document" };
     const SAMPLES = {
       django_cur: { q: "In Django 5.2, what does the URL dispatcher documentation say about overriding existing converters with register_converter()?", cat: "current", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z" },
       django_hist: { q: "In Django 4.2, how does the URL dispatcher documentation say to register a custom path converter?", cat: "historical", doc: "django_url_dispatch", asof: "2023-04-03T08:24:35Z" },
@@ -579,10 +646,157 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
     }
 
     function showTab(name) {
-      ["qa", "diff", "sandbox"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+      ["qa", "diff", "sandbox", "add"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
       document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("active", el.dataset.nav === name));
       document.getElementById("viewTitle").textContent = VIEW_TITLES[name] || name;
       if (name === "diff" && docsLoaded) loadDiffs();
+      if (name === "add" && !document.getElementById("addValidFrom").value) {
+        document.getElementById("addValidFrom").value = new Date().toISOString();
+      }
+    }
+
+    function setAddMode(mode) {
+      const wrap = document.getElementById("existingDocWrap");
+      const idEl = document.getElementById("addDocId");
+      const projEl = document.getElementById("addProject");
+      const isVer = mode === "version";
+      wrap.classList.toggle("hidden", !isVer);
+      idEl.readOnly = isVer;
+      projEl.readOnly = isVer;
+      document.getElementById("modeNewBtn").style.borderColor = isVer ? "" : "var(--accent)";
+      document.getElementById("modeVerBtn").style.borderColor = isVer ? "var(--accent)" : "";
+      if (isVer) {
+        pickExistingDoc();
+      } else {
+        idEl.value = "";
+        projEl.value = "";
+        document.getElementById("addVersion").value = "1.0";
+      }
+      document.getElementById("addValidFrom").value = new Date().toISOString();
+    }
+
+    function pickExistingDoc() {
+      const sel = document.getElementById("addExistingDoc");
+      const opt = sel.options[sel.selectedIndex];
+      if (!opt || !opt.value) return;
+      document.getElementById("addDocId").value = opt.value;
+      document.getElementById("addProject").value = opt.dataset.project || opt.value;
+    }
+
+    function handleDocFile(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("addContent").value = String(reader.result || "");
+        const base = file.name.replace(/\.(md|rst|txt|markdown)$/i, "").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+        if (!document.getElementById("addDocId").readOnly && !document.getElementById("addDocId").value && base) {
+          document.getElementById("addDocId").value = base;
+        }
+        if (!document.getElementById("addProject").readOnly && !document.getElementById("addProject").value && base) {
+          document.getElementById("addProject").value = base;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderDocumentsList(docs, stats) {
+      if (stats) {
+        document.getElementById("kpiDocs").textContent = stats.documents ?? "0";
+        document.getElementById("kpiVers").textContent = stats.versions ?? "0";
+        document.getElementById("kpiChunks").textContent = stats.chunks ?? "0";
+        document.getElementById("kpiDeltas").textContent = stats.deltas ?? "0";
+      }
+      const qDoc = document.getElementById("qDoc");
+      const dDoc = document.getElementById("diffDoc");
+      const addEx = document.getElementById("addExistingDoc");
+      const sb = document.getElementById("sidebarRepos");
+      const prevQ = qDoc.value;
+      const prevD = dDoc.value;
+
+      qDoc.innerHTML = `<option value="">All ${docs.length} indexed repos</option>`;
+      dDoc.innerHTML = "";
+      addEx.innerHTML = "";
+      sb.innerHTML = "";
+
+      docs.forEach(doc => {
+        const vers = (doc.versions || []).map(v => v.version_label).join(", ");
+        const label = `${doc.project} (${doc.split}) — ${vers}`;
+        qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+        dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+        addEx.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}" data-project="${esc(doc.project)}">${esc(label)}</option>`);
+        const tag = doc.split === "held_out" ? "HELD" : (doc.split === "user" ? "USER" : "DEV");
+        sb.insertAdjacentHTML("beforeend", `
+          <button type="button" class="repo-item" onclick="jumpToRepo('${esc(doc.doc_id)}')">
+            <span>${esc(doc.project)}</span>
+            <span class="split-tag split-${esc(doc.split)}">${tag}</span>
+          </button>
+        `);
+      });
+      if (prevQ) qDoc.value = prevQ;
+      if (prevD) dDoc.value = prevD;
+      docsLoaded = docs.length > 0;
+    }
+
+    async function refreshCorpus() {
+      const [hRes, dRes] = await Promise.all([fetch("/api/health"), fetch("/api/documents")]);
+      if (hRes.ok && dRes.ok) {
+        const h = await hRes.json();
+        const d = await dRes.json();
+        renderDocumentsList(d.documents || [], h.index_stats || {});
+      }
+    }
+
+    async function submitDocument() {
+      const docId = document.getElementById("addDocId").value.trim();
+      const project = document.getElementById("addProject").value.trim();
+      const versionLabel = document.getElementById("addVersion").value.trim();
+      const validFrom = document.getElementById("addValidFrom").value.trim() || null;
+      const sourceId = document.getElementById("addSourceId").value.trim() || "user_upload";
+      const content = document.getElementById("addContent").value;
+      const out = document.getElementById("addOutput");
+      const btn = document.getElementById("addBtn");
+
+      if (!docId || !versionLabel || !content.trim()) {
+        out.innerHTML = `<div class="panel" style="border-color:rgba(244,63,94,0.4);color:var(--rose);">Please provide Document ID, Version Label, and content.</div>`;
+        return;
+      }
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Indexing…`;
+      try {
+        const res = await fetch("/api/documents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ doc_id: docId, title: project || docId, project: project || docId, version_label: versionLabel, valid_from: validFrom, content, source_id: sourceId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        await refreshCorpus();
+        out.innerHTML = `
+          <div class="panel" style="border-color:rgba(16,185,129,0.4);">
+            <div class="panel-head">
+              <span class="panel-title">Indexed <span class="mono">${esc(data.external_doc_id)}</span> @ <span class="mono" style="color:var(--emerald);">${esc(data.version_label)}</span></span>
+              <span class="status-chip ok"><span class="dot"></span>${data.changed ? "STORED" : "DEDUPLICATED"}</span>
+            </div>
+            <div class="meta">seq #${data.version_seq} · ${data.delta_count} delta(s) materialized · valid_from ${esc(data.valid_from)}</div>
+            <div class="actions" style="justify-content:flex-start;">
+              <button type="button" class="btn-ghost" onclick="jumpToRepo('${esc(data.external_doc_id)}')">View Diffs</button>
+              <button type="button" class="btn-ghost" onclick="askAboutDoc('${esc(data.external_doc_id)}')">Ask About This Doc</button>
+            </div>
+          </div>`;
+      } catch (err) {
+        out.innerHTML = `<div class="panel" style="border-color:rgba(244,63,94,0.4);color:var(--rose);">Error: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Ingest & Index";
+      }
+    }
+
+    function askAboutDoc(docId) {
+      showTab("qa");
+      document.getElementById("qDoc").value = docId;
+      document.getElementById("qAsOf").value = "";
+      document.getElementById("qInput").focus();
     }
 
     function jumpToRepo(docId) {
@@ -638,12 +852,6 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
         if (!dRes.ok) throw new Error(`documents HTTP ${dRes.status}`);
         const d = await dRes.json();
 
-        const st = h.index_stats || {};
-        document.getElementById("kpiDocs").textContent = st.documents ?? "0";
-        document.getElementById("kpiVers").textContent = st.versions ?? "0";
-        document.getElementById("kpiChunks").textContent = st.chunks ?? "0";
-        document.getElementById("kpiDeltas").textContent = st.deltas ?? "0";
-
         if (h.llm_enabled) {
           llmChip.className = "status-chip ok";
           llmChip.innerHTML = `<span class="dot"></span>${esc(h.llm_model)}`;
@@ -652,27 +860,7 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
           llmChip.innerHTML = `<span class="dot"></span>Evidence-only`;
         }
 
-        const qDoc = document.getElementById("qDoc");
-        const dDoc = document.getElementById("diffDoc");
-        const sb = document.getElementById("sidebarRepos");
-        qDoc.innerHTML = `<option value="">All 6 indexed repos</option>`;
-        dDoc.innerHTML = "";
-        sb.innerHTML = "";
-
-        (d.documents || []).forEach(doc => {
-          const vers = (doc.versions || []).map(v => v.version_label).join(", ");
-          const label = `${doc.project} (${doc.split}) — ${vers}`;
-          qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-          dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-          const tag = doc.split === "held_out" ? "HELD" : "DEV";
-          sb.insertAdjacentHTML("beforeend", `
-            <button type="button" class="repo-item" onclick="jumpToRepo('${esc(doc.doc_id)}')">
-              <span>${esc(doc.project)}</span>
-              <span class="split-tag split-${esc(doc.split)}">${tag}</span>
-            </button>
-          `);
-        });
-        docsLoaded = (d.documents || []).length > 0;
+        renderDocumentsList(d.documents || [], h.index_stats || {});
       } catch (err) {
         if (retry < 3) {
           llmChip.className = "status-chip warn";

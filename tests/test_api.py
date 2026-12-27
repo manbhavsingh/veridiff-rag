@@ -74,3 +74,35 @@ def test_api_query_evidence_only_and_mocked_gemini(monkeypatch: pytest.MonkeyPat
     assert res_llm["llm_status"] == "ok"
     assert res_llm["validation"]["valid"] is True
     assert res_llm["answer"]["effective_version"] == "5.2"
+
+
+def test_api_ingest_new_document_and_version() -> None:
+    r1 = api.ingest_document(
+        api.IngestDocumentRequest(
+            doc_id="user_test_policy",
+            title="Test Policy",
+            project="Test Policy",
+            version_label="1.0",
+            valid_from="2026-01-01T00:00:00Z",
+            content="# Retry Policy\n\nDefault retry limit is 3.\n",
+        )
+    )
+    assert r1["changed"] is True
+    assert r1["version_seq"] == 1
+    assert r1["delta_count"] == 0
+
+    r2 = api.ingest_document(
+        api.IngestDocumentRequest(
+            doc_id="user_test_policy",
+            version_label="2.0",
+            valid_from="2026-06-01T00:00:00Z",
+            content="# Retry Policy\n\nDefault retry limit is 5.\n",
+        )
+    )
+    assert r2["changed"] is True
+    assert r2["version_seq"] == 2
+    assert r2["delta_count"] == 1
+
+    diffs = api.get_document_diffs(doc_id="user_test_policy", limit=10)
+    assert diffs["count"] == 1
+    assert diffs["deltas"][0]["change_type"] == "MODIFIED"
