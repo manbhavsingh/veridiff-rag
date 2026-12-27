@@ -200,6 +200,8 @@ class B2Adapter:
             results.append({
                 "result_id": hit["chunk_id"],
                 "evidence_type": "chunk",
+                "doc_id": hit["doc_id"],
+                "version_id": hit["version_id"],
                 "document_id": self.documents.get(hit["doc_id"]),
                 "version_label": self.labels.get(key),
                 "section_path": hit["section_path"],
@@ -232,6 +234,7 @@ class B2Adapter:
             as_of=question["target_valid_time"],
             recorded_as_of=question.get("recorded_as_of"),
             limit=top_k,
+            active_version_only=True,
         )
         candidates: list[dict[str, Any]] = []
         for rank, hit in enumerate(chunk_hits, start=1):
@@ -244,13 +247,21 @@ class B2Adapter:
         for rank, hit in enumerate(delta_hits, start=1):
             candidates.append({
                 "result_id": hit["delta_id"],
+                "delta_id": hit["delta_id"],
                 "evidence_type": "delta",
+                "doc_id": hit["doc_id"],
+                "from_version_id": hit["from_version_id"],
+                "to_version_id": hit["to_version_id"],
                 "document_id": self.documents.get(hit["doc_id"]),
                 "from_version_label": self.labels.get((hit["doc_id"], hit["from_version_id"])),
                 "to_version_label": self.labels.get((hit["doc_id"], hit["to_version_id"])),
                 "change_type": hit["change_type"],
                 "section_path": hit["section_path"],
+                "old_text": hit.get("old_text", ""),
+                "new_text": hit.get("new_text", ""),
+                "diff_text": hit["diff_text"],
                 "text": hit["diff_text"],
+                "effective_at": hit.get("effective_at"),
                 "source_rank": rank,
                 "rrf_score": 1.0 / (rrf_k + rank),
                 "retrieval_channel": "materialized_deltas",

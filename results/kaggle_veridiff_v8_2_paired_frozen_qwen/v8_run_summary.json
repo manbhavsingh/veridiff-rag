@@ -1,0 +1,88 @@
+{
+  "reference_audit": {
+    "question_count": 30,
+    "source_span_checks_present": 30,
+    "source_span_mismatch_count": 0,
+    "human_review_completed": false,
+    "current_source_repositories": [
+      "astral-sh/ruff",
+      "colinhacks/zod",
+      "encode/httpx",
+      "fastapi/fastapi",
+      "huggingface/transformers",
+      "mkdocs/mkdocs",
+      "pydantic/pydantic",
+      "tiangolo/sqlmodel",
+      "vitejs/vite"
+    ],
+    "repository_disjoint_template": "/kaggle/working/veridiff-rag/results/full_strategy/kaggle_veridiff_v8_2_paired_frozen_qwen_20261224/v8_structured_delta/repository_disjoint_annotation_template.csv",
+    "review_sheet": "/kaggle/working/veridiff-rag/results/full_strategy/kaggle_veridiff_v8_2_paired_frozen_qwen_20261224/v8_structured_delta/answer_reference_audit_review.csv",
+    "interpretation": "Source-span substring checks are integrity checks only. They do not establish semantic answer correctness, temporal interpretation, or citation validity. Human review remains required."
+  },
+  "structured_answer_comparison": {
+    "run_id": "kaggle_veridiff_v8_2_paired_frozen_qwen_20261224",
+    "question_count": 10,
+    "repository_count": 9,
+    "question_categories": [
+      "implicit_change"
+    ],
+    "question_review_status": "draft",
+    "evaluation_status": "exploratory_same_30_question_set_not_held_out",
+    "baseline": "V7 frozen Qwen3-4B answer contract regenerated in this run on the same evidence packet",
+    "primary_lexical_score_field": "structured change field against expected answer",
+    "prompt_tuning_on_existing_questions": false,
+    "candidate": "Qwen3-4B structured temporal answer JSON",
+    "model": "Qwen/Qwen3-4B",
+    "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "max_new_tokens": 384,
+    "do_sample": false,
+    "repetition_penalty": 1.05,
+    "mean_qwen_token_f1": 0.3337505686906913,
+    "mean_structured_answer_field_token_f1": 0.36287975409658635,
+    "mean_structured_all_fields_projection_token_f1": 0.22136607702109828,
+    "mean_paired_token_f1_delta": 0.029129185405895052,
+    "repository_cluster_bootstrap_95pct_interval": [
+      -0.11513837188133738,
+      0.24609012738180402
+    ],
+    "valid_json_rate": 0.8,
+    "strict_schema_valid_rate": 0.7,
+    "null_state_shape_correct_rate": 0.7,
+    "citation_valid_rate": 0.8,
+    "gold_evidence_citation_hit_rate": 0.8,
+    "mean_before_quote_token_f1": 0.5352380952380953,
+    "mean_after_quote_token_f1": 0.5587282913165266,
+    "effective_version_accuracy": 0.8,
+    "reference_audit_sheet": "/kaggle/working/veridiff-rag/results/full_strategy/kaggle_veridiff_v8_2_paired_frozen_qwen_20261224/v8_structured_delta/answer_reference_audit_review.csv",
+    "repository_disjoint_set_status": "template_created_no_new_repository_disjoint_gold_set_attached",
+    "interpretation": "Paired exploratory diagnostic on the same implicit-change questions used in V7. Token F1 is lexical overlap, not factual correctness. The bootstrap interval is descriptive and does not correct for dataset construction or repository overlap. No held-out benchmark claim is supported."
+  },
+  "runtime": {
+    "device": "cuda",
+    "has_cuda": true,
+    "gpu_name": "Tesla T4",
+    "vram_gb": 14.56,
+    "embed_model": "Qwen/Qwen3-Embedding-0.6B",
+    "reranker_model": "BAAI/bge-reranker-large",
+    "hhem_model": "vectara/hallucination_evaluation_model",
+    "nli_model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "generator_model": "Qwen/Qwen3-4B",
+    "use_neural_generator": true,
+    "top_k": 5,
+    "candidate_pool_k": 20,
+    "checkpoint_every": 10,
+    "run_id": "kaggle_veridiff_v8_2_paired_frozen_qwen_20261224"
+  },
+  "model_revisions": {
+    "Qwen/Qwen3-Embedding-0.6B": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "BAAI/bge-reranker-large": "55611d7bca2a7133960a6d3b71e083071bbfc312",
+    "vectara/hallucination_evaluation_model": "de9a5e6ba9ba49531a022dba17e35ffeb2a6fad8",
+    "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli": "6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+    "Qwen/Qwen3-4B": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "cross-encoder/ms-marco-MiniLM-L-6-v2": "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+  },
+  "repository_commit": "979485f0aacaa6f40900f32b66cc2fec80b5e4d4",
+  "notebook_status": "completed_exploratory_run",
+  "held_out_validation": false
+}

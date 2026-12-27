@@ -1,0 +1,42 @@
+{
+  "kaggle_notebook": "manbhavsingh8860/veridiff-rag-v8-2-paired-qwen-delta-eval",
+  "successful_kaggle_version": 5,
+  "completed": true,
+  "dataset_sources": [
+    "manbhavsingh8860/veridiff-rag-antigravity-research-corpus-v1"
+  ],
+  "attached_kernel_sources": [
+    "manbhavsingh8860/veridiff-rag-v7-extractive-answer-diagnostic"
+  ],
+  "repository_commit": "979485f0aacaa6f40900f32b66cc2fec80b5e4d4",
+  "configuration": {
+    "run_id": "kaggle_veridiff_v8_2_paired_frozen_qwen_20261224",
+    "model": "Qwen/Qwen3-4B",
+    "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "max_new_tokens": 384,
+    "do_sample": false,
+    "repetition_penalty": 1.05,
+    "baseline": "V7 frozen Qwen3-4B answer contract regenerated in this run on the same evidence packet",
+    "evaluation_status": "exploratory_same_30_question_set_not_held_out"
+  },
+  "sha256": {
+    "answer_reference_audit_review.csv": "b98e75ecb4f2b9b70cd9cd1e515d2b6e2e2749a4b90745ed5fe9a4ca45c202f4",
+    "kaggle_v5_executed_notebook.ipynb": "ba5c2c50bfd6963f2fda7ad0123dc474743de93af32cf8ce8de42b3c83fbdf71",
+    "reference_audit_summary.json": "c5b73f11fae8643f1ae77d674dbbbd25cbbdd9f75da863e9cafbfeda27400dfa",
+    "repository_disjoint_annotation_template.csv": "73798960ec24efdc53bdfe15443bcb64d051a15a8b4af9568e557e29597679bb",
+    "structured_delta_raw_outputs.jsonl": "dc83672750ab5fb091a2f69f2df9859e7043c78f002554c88a7c490ffa507f21",
+    "structured_delta_summary.json": "818e3fdb51dca5a6c5e4623c28d530ae405e8c7fe3287bff7661caf0d133c52d",
+    "structured_delta_vs_qwen_implicit_change.csv": "d5583f8ffd6c16866eb2f40b3fad4368750f63570642031360dce226bf6c9eef",
+    "v8_run_summary.json": "6b100166287cef39be0a0991a7e3bf95bb734322338e351d370671305a454978",
+    "run_report_v8_2": "30bef58af693b56dc5c9b7014e5cd812db98f1089568d5b1b9371c1e67e6be0b",
+    "local_notebook_source_v8_2": "416d4bfbcf07db691ba860332c50ac2c8c608fd5ac4cd669566792cd40e3d52e"
+  },
+  "completed_notebook_artifact": "results/kaggle_veridiff_v8_2_paired_frozen_qwen/kaggle_v5_executed_notebook.ipynb",
+  "local_notebook_source": "notebooks/veridiff-rag-v8-2-paired-frozen-qwen.ipynb",
+  "run_report": "reports/v8-2-paired-frozen-qwen-run.md",
+  "execution": {
+    "python": "3.13.16",
+    "gpu": "Tesla T4",
+    "completed": true
+  }
+}

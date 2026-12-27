@@ -1,0 +1,776 @@
+#!/usr/bin/env python3
+"""Generate a self-contained, JSON-valid Kaggle notebook for VeriDiff-RAG V10.
+
+Embeds the exact corrected repository Python modules (with SHA-256 hashes)
+so the notebook runs cleanly in a fresh Kaggle GPU session with only the
+private development dataset attached.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT_PATH = ROOT / "notebooks" / "veridiff_rag_v10_end_to_end.ipynb"
+
+EMBED_FILES = [
+    "backend/app/__init__.py",
+    "backend/app/models.py",
+    "backend/app/db/__init__.py",
+    "backend/app/db/sqlite_store.py",
+    "backend/app/ingestion/__init__.py",
+    "backend/app/ingestion/chunker.py",
+    "backend/app/ingestion/parser.py",
+    "backend/app/ingestion/service.py",
+    "backend/app/retrieval/__init__.py",
+    "backend/app/retrieval/fts.py",
+    "backend/app/veridiff/__init__.py",
+    "backend/app/veridiff/models.py",
+    "backend/app/veridiff/pages.py",
+    "backend/app/veridiff/sections.py",
+    "backend/app/veridiff/diff.py",
+    "backend/app/veridiff/store.py",
+    "backend/app/veridiff/engine.py",
+    "experiments/__init__.py",
+    "experiments/smoke_test/__init__.py",
+    "experiments/smoke_test/checkpoint.py",
+    "experiments/smoke_test/dataset.py",
+    "experiments/smoke_test/baselines.py",
+    "experiments/smoke_test/metrics.py",
+    "experiments/answering/__init__.py",
+    "experiments/answering/structured.py",
+    "experiments/answering/reconstruction.py",
+    "experiments/answering/prompts.py",
+]
+
+
+def _md(source: str, cell_id: str) -> dict:
+    return {
+        "cell_type": "markdown",
+        "id": cell_id,
+        "metadata": {},
+        "source": source.splitlines(keepends=True),
+    }
+
+
+def _code(source: str, cell_id: str) -> dict:
+    return {
+        "cell_type": "code",
+        "id": cell_id,
+        "metadata": {},
+        "execution_count": None,
+        "outputs": [],
+        "source": source.splitlines(keepends=True),
+    }
+
+
+def main() -> None:
+    bundle: dict[str, str] = {}
+    bundle_hashes: dict[str, str] = {}
+    for rel in EMBED_FILES:
+        path = ROOT / rel
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing required source file: {path}")
+        raw = path.read_text(encoding="utf-8")
+        bundle[rel] = raw
+        bundle_hashes[rel] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    bundle_json_literal = json.dumps(bundle, ensure_ascii=True)
+    hashes_json_literal = json.dumps(bundle_hashes, indent=2, sort_keys=True)
+
+    cells = [
+        _md(
+            "# VeriDiff-RAG V10 — End-to-End Controlled Ablation (Development Split Only)\n\n"
+            "Self-contained Kaggle GPU notebook executing controlled experiments **E0–E5** "
+            "on the repository-disjoint **development split** (Django, Flask, SQLAlchemy; 9 questions).\n\n"
+            "**Strict Research Guarantees**\n"
+            "- **Development split only:** Held-out repositories (Celery, pytest, NumPy) and `questions.test.jsonl` are excluded.\n"
+            "- **No gold leakage:** `expected_answer` is never passed to retrieval, reconstruction, or prompt builders.\n"
+            "- **Exact repo code embedded:** Tested local Python modules are written with SHA-256 verification before import.\n"
+            "- **Resumable & auditable:** Each experiment saves per-question JSONL outputs, config hashes, and raw generations.\n",
+            "md-intro",
+        ),
+        _code(
+            "# Cell 1 — Runtime info, GPU check, and minimal dependency check\n"
+            "import hashlib, json, os, platform, re, sqlite3, subprocess, sys, tarfile, time\n"
+            "from collections import Counter, defaultdict\n"
+            "from datetime import datetime, timezone\n"
+            "from pathlib import Path\n\n"
+            "def _ensure_pkg(import_name, pip_name=None):\n"
+            "    try:\n"
+            "        __import__(import_name)\n"
+            "    except ImportError:\n"
+            "        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', pip_name or import_name])\n\n"
+            "_ensure_pkg('bitsandbytes', 'bitsandbytes')\n"
+            "_ensure_pkg('accelerate', 'accelerate')\n"
+            "_ensure_pkg('pypdf', 'pypdf')\n\n"
+            "import numpy as np\n"
+            "import pandas as pd\n"
+            "import torch\n"
+            "import transformers\n"
+            "from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig\n\n"
+            "print('Python:', sys.version)\n"
+            "print('Platform:', platform.platform())\n"
+            "print('SQLite:', sqlite3.sqlite_version)\n"
+            "print('PyTorch:', torch.__version__, '| Transformers:', transformers.__version__)\n"
+            "print('CUDA available:', torch.cuda.is_available())\n"
+            "GPU_NAME = torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'\n"
+            "GPU_VRAM_GIB = round(torch.cuda.get_device_properties(0).total_memory / (1024**3), 2) if torch.cuda.is_available() else 0.0\n"
+            "print('GPU:', GPU_NAME, '| VRAM GiB:', GPU_VRAM_GIB)\n"
+            "assert torch.cuda.is_available(), 'GPU is required for Qwen3-4B inference on Kaggle.'\n\n"
+            "RUN_ID = 'veridiff_v10_e2e_dev_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')\n"
+            "MODEL_ID = 'Qwen/Qwen3-4B'\n"
+            "MODEL_REVISION = '1cfa9a7208912126459214e8b04321603b3df60c'\n"
+            "SEED = 20261224\n"
+            "TOP_K = 5\n"
+            "RRF_K = 60\n"
+            "OUT_DIR = Path('/kaggle/working/v10_results')\n"
+            "OUT_DIR.mkdir(parents=True, exist_ok=True)\n"
+            "print('RUN_ID:', RUN_ID)\n",
+            "cell-env",
+        ),
+        _code(
+            "# Cell 2 — Materialize and SHA-256 verify exact repository modules\n"
+            "REPO_DIR = Path('/kaggle/working/veridiff_repo')\n"
+            f"EMBEDDED_SOURCES = {bundle_json_literal}\n"
+            f"EXPECTED_HASHES = {hashes_json_literal}\n\n"
+            "for rel_path, content in EMBEDDED_SOURCES.items():\n"
+            "    actual_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()\n"
+            "    assert actual_hash == EXPECTED_HASHES[rel_path], f'Hash mismatch for {rel_path}'\n"
+            "    target = REPO_DIR / rel_path\n"
+            "    target.parent.mkdir(parents=True, exist_ok=True)\n"
+            "    target.write_text(content, encoding='utf-8')\n\n"
+            "for p in (str(REPO_DIR), str(REPO_DIR / 'backend')):\n"
+            "    if p not in sys.path:\n"
+            "        sys.path.insert(0, p)\n\n"
+            "from app.veridiff.engine import VeriDiffEngine\n"
+            "from experiments.smoke_test.dataset import load_bundle, validate_bundle, manifest_fingerprint, sha256_file\n"
+            "from experiments.smoke_test.baselines import B2Adapter, build_b2_index, version_intervals\n"
+            "from experiments.smoke_test.metrics import query_metrics, aggregate_metrics\n"
+            "from experiments.answering.reconstruction import (\n"
+            "    EvidenceTransition, SourceProvenance, StateText, SnapshotAbsenceVerifier,\n"
+            "    reconstruct_from_chunk_hit, reconstruct_from_delta_hit, validate_transitions,\n"
+            "    format_transitions_for_prompt,\n"
+            ")\n"
+            "from experiments.answering.prompts import (\n"
+            "    build_current_prompt, build_historical_prompt, build_implicit_prompt,\n"
+            "    validate_prompt_output_detailed,\n"
+            ")\n"
+            "print(f'Verified and imported {len(EMBEDDED_SOURCES)} repository modules from {REPO_DIR}')\n",
+            "cell-modules",
+        ),
+        _code(
+            "# Cell 3 — Discover, guard, and validate the development-only dataset\n"
+            "def _find_input_dir():\n"
+            "    candidates = [\n"
+            "        Path('/kaggle/input/veridiff-rag-v9-development-inputs'),\n"
+            "        Path('/kaggle/input/datasets/manbhavsingh8860/veridiff-rag-v9-development-inputs'),\n"
+            "        Path('/kaggle/input/veridiff-rag-dev-dataset-v1'),\n"
+            "        Path('/kaggle/input/datasets/manbhavsingh8860/veridiff-rag-dev-dataset-v1'),\n"
+            "    ]\n"
+            "    for c in candidates:\n"
+            "        if (c / 'manifest.json').is_file() and (c / 'questions.dev.jsonl').is_file():\n"
+            "            return c\n"
+            "    for p in Path('/kaggle/input').rglob('questions.dev.jsonl'):\n"
+            "        if (p.parent / 'manifest.json').is_file():\n"
+            "            return p.parent\n"
+            "    raise FileNotFoundError('Could not locate development dataset under /kaggle/input')\n\n"
+            "INPUT_DIR = _find_input_dir()\n"
+            "print('INPUT_DIR:', INPUT_DIR)\n"
+            "assert not (INPUT_DIR / 'questions.test.jsonl').exists(), 'SAFETY GUARD: held-out questions.test.jsonl detected!'\n\n"
+            "# Build dev-only staged manifest mapping snapshot_path directly to mounted INPUT_DIR files\n"
+            "DEV_STAGE = Path('/tmp/veridiff_dev_stage')\n"
+            "DEV_STAGE.mkdir(parents=True, exist_ok=True)\n"
+            "raw_manifest = json.loads((INPUT_DIR / 'manifest.json').read_text(encoding='utf-8'))\n"
+            "dev_docs = []\n"
+            "held_out_repos = {'celery/celery', 'pytest-dev/pytest', 'numpy/numpy'}\n"
+            "for doc in raw_manifest['documents']:\n"
+            "    if doc.get('split') != 'development':\n"
+            "        continue\n"
+            "    assert doc.get('source_id') not in held_out_repos, f'SAFETY GUARD: held-out repo {doc.get(\"source_id\")}'\n"
+            "    new_versions = []\n"
+            "    for v in doc['versions']:\n"
+            "        rel = v['snapshot_path']\n"
+            "        # Strip leading data/external_pilot/ if present in manifest\n"
+            "        rel_clean = rel.split('data/external_pilot/', 1)[-1] if 'data/external_pilot/' in rel else rel\n"
+            "        src_file = INPUT_DIR / rel_clean\n"
+            "        assert src_file.is_file(), f'Missing snapshot file: {src_file}'\n"
+            "        dst_file = DEV_STAGE / rel_clean\n"
+            "        dst_file.parent.mkdir(parents=True, exist_ok=True)\n"
+            "        dst_file.write_bytes(src_file.read_bytes())\n"
+            "        new_versions.append({**v, 'snapshot_path': rel_clean})\n"
+            "    dev_docs.append({**doc, 'versions': new_versions})\n\n"
+            "dev_manifest = {**raw_manifest, 'documents': dev_docs}\n"
+            "STAGED_MANIFEST = DEV_STAGE / 'manifest.dev.json'\n"
+            "STAGED_MANIFEST.write_text(json.dumps(dev_manifest, indent=2), encoding='utf-8')\n"
+            "STAGED_QUESTIONS = DEV_STAGE / 'questions.dev.jsonl'\n"
+            "STAGED_QUESTIONS.write_bytes((INPUT_DIR / 'questions.dev.jsonl').read_bytes())\n\n"
+            "bundle = load_bundle(STAGED_MANIFEST, STAGED_QUESTIONS, repo_root=DEV_STAGE)\n"
+            "val_errors = validate_bundle(bundle, expected_documents=3, expected_questions=9, require_verified=False)\n"
+            "assert not val_errors, f'Dataset validation failed: {val_errors}'\n"
+            "DATASET_FINGERPRINT = manifest_fingerprint(bundle)\n"
+            "print(f'Validated {len(bundle.manifest[\"documents\"])} dev documents, {len(bundle.questions)} dev questions.')\n"
+            "print('Dev repos:', [d['source_id'] for d in bundle.manifest['documents']])\n"
+            "print('DATASET_FINGERPRINT:', DATASET_FINGERPRINT)\n",
+            "cell-data",
+        ),
+        _code(
+            "# Cell 4 — Build VeriDiff SQLite index and run B2/B3 retrieval\n"
+            "DB_PATH = Path('/tmp/veridiff_v10_dev.sqlite')\n"
+            "if DB_PATH.exists():\n"
+            "    DB_PATH.unlink()\n\n"
+            "index_stats = build_b2_index(bundle, DB_PATH)\n"
+            "print('Index stats:', json.dumps(index_stats, indent=2))\n\n"
+            "adapter = B2Adapter(bundle, DB_PATH)\n"
+            "intervals = version_intervals(bundle)\n"
+            "absence_verifier = SnapshotAbsenceVerifier(adapter.engine.store)\n\n"
+            "retrieval_records = []\n"
+            "retrieval_metric_rows = []\n"
+            "for q in bundle.questions:\n"
+            "    t0 = time.perf_counter()\n"
+            "    hits = adapter.search_b3(q, top_k=TOP_K, rrf_k=RRF_K)\n"
+            "    latency_ms = (time.perf_counter() - t0) * 1000.0\n"
+            "    m = query_metrics(q, hits, version_intervals=intervals, top_k=TOP_K)\n"
+            "    m['latency_ms'] = latency_ms\n"
+            "    retrieval_records.append({\n"
+            "        'query_id': q['query_id'],\n"
+            "        'document_id': q['document_id'],\n"
+            "        'category': q['category'],\n"
+            "        'question': q['question'],\n"
+            "        'target_valid_time': q['target_valid_time'],\n"
+            "        'retrieved': hits,\n"
+            "    })\n"
+            "    retrieval_metric_rows.append({'query_id': q['query_id'], 'category': q['category'], **m})\n\n"
+            "df_ret = pd.DataFrame(retrieval_metric_rows)\n"
+            "df_ret.to_csv(OUT_DIR / 'retrieval_metrics.csv', index=False)\n"
+            "(OUT_DIR / 'retrieval_results.jsonl').write_text(\n"
+            "    '\\n'.join(json.dumps(r, ensure_ascii=False, sort_keys=True) for r in retrieval_records) + '\\n',\n"
+            "    encoding='utf-8',\n"
+            ")\n"
+            "ret_summary = aggregate_metrics(retrieval_metric_rows)\n"
+            "print('Retrieval Summary:', json.dumps(ret_summary, indent=2))\n",
+            "cell-retrieval",
+        ),
+        _code(
+            "# Cell 5 — Build baseline (V9-like) vs corrected (V10) evidence packets & prompts\n"
+            "# NEVER reads expected_answer or gold_evidence!\n"
+            "# .rst snapshots have no ATX headings so each chunk can be 30-47 KB; we apply the\n"
+            "# exact same deterministic query-focused verbatim excerpt window to BOTH arms\n"
+            "# so prompts fit cleanly in T4 VRAM (~1-2K tokens) with zero OOM.\n\n"
+            "def _query_excerpt(text, question, max_chars=1400):\n"
+            "    text = str(text or '')\n"
+            "    if len(text) <= max_chars:\n"
+            "        return text\n"
+            "    q_terms = {t for t in re.findall(r'[a-z0-9_]+', question.lower()) if len(t) >= 3}\n"
+            "    best_score, best_start = -1, 0\n"
+            "    step = 200\n"
+            "    for start in range(0, max(1, len(text) - max_chars + 1), step):\n"
+            "        win = text[start:start + max_chars].lower()\n"
+            "        win_terms = set(re.findall(r'[a-z0-9_]+', win))\n"
+            "        score = len(q_terms & win_terms)\n"
+            "        if score > best_score:\n"
+            "            best_score, best_start = score, start\n"
+            "    return text[best_start:best_start + max_chars].strip()\n\n"
+            "def _clip_transition(t, question, max_chars=1400):\n"
+            "    before = t.before\n"
+            "    after = t.after\n"
+            "    if before.status == 'PRESENT' and before.text and len(before.text) > max_chars:\n"
+            "        before = StateText(before.status, _query_excerpt(before.text, question, max_chars), before.provenance)\n"
+            "    if after.status == 'PRESENT' and after.text and len(after.text) > max_chars:\n"
+            "        after = StateText(after.status, _query_excerpt(after.text, question, max_chars), after.provenance)\n"
+            "    desc = t.change_description\n"
+            "    if desc and len(desc) > max_chars:\n"
+            "        desc = _query_excerpt(desc, question, max_chars)\n"
+            "    return EvidenceTransition(\n"
+            "        evidence_id=t.evidence_id, doc_id=t.doc_id,\n"
+            "        from_version_label=t.from_version_label, to_version_label=t.to_version_label,\n"
+            "        change_type=t.change_type, change_description=desc,\n"
+            "        before=before, after=after, retrieval_channel=t.retrieval_channel,\n"
+            "    )\n\n"
+            "def build_baseline_evidence_text(hits, question):\n"
+            "    '''Replicates V9 defect: diff_text used for both before and after states on deltas.'''\n"
+            "    blocks = []\n"
+            "    for idx, h in enumerate(hits, start=1):\n"
+            "        eid = f'e{idx}'\n"
+            "        if h.get('evidence_type') == 'delta':\n"
+            "            diff = _query_excerpt(h.get('diff_text') or h.get('text') or '', question, 1400)\n"
+            "            blocks.append(\n"
+            "                f'[{eid}] {h.get(\"change_type\", \"UNKNOWN\")} '\n"
+            "                f'{h.get(\"from_version_label\", \"unknown\")} -> {h.get(\"to_version_label\", \"unknown\")}\\n'\n"
+            "                f'BEFORE ({h.get(\"from_version_label\", \"unknown\")}): {diff}\\n'\n"
+            "                f'AFTER ({h.get(\"to_version_label\", \"unknown\")}): {diff}'\n"
+            "            )\n"
+            "        else:\n"
+            "            txt = _query_excerpt(h.get('text', ''), question, 1400)\n"
+            "            blocks.append(\n"
+            "                f'[{eid}] CHUNK {h.get(\"version_label\", \"unknown\")}\\n'\n"
+            "                f'TEXT ({h.get(\"version_label\", \"unknown\")}): {txt}'\n"
+            "            )\n"
+            "    return '\\n\\n'.join(blocks) if blocks else '(no evidence)'\n\n"
+            "def hits_to_v10_transitions(hits):\n"
+            "    transitions = []\n"
+            "    for idx, h in enumerate(hits, start=1):\n"
+            "        eid = f'e{idx}'\n"
+            "        if h.get('evidence_type') == 'delta':\n"
+            "            t = reconstruct_from_delta_hit(h, evidence_id=eid, absence_verifier=absence_verifier)\n"
+            "        else:\n"
+            "            t = reconstruct_from_chunk_hit(h, evidence_id=eid)\n"
+            "        transitions.append(t)\n"
+            "    return transitions\n\n"
+            "def build_baseline_prompt(question, evidence_text):\n"
+            "    '''Generic single-template JSON prompt (no category-specific null rules).'''\n"
+            "    return (\n"
+            "        'Answer only from the evidence below. Return one JSON object with exactly these keys: '\n"
+            "        'change, before, after, effective_version, evidence_ids. '\n"
+            "        'Do not include Markdown fences or text outside JSON.\\n\\n'\n"
+            "        f'QUESTION:\\n{question}\\n\\nEVIDENCE:\\n{evidence_text}'\n"
+            "    )\n\n"
+            "def build_improved_prompt(question, category, transitions_or_text, use_transitions=True):\n"
+            "    if use_transitions:\n"
+            "        if category == 'current':\n"
+            "            return build_current_prompt(question, transitions_or_text)\n"
+            "        elif category == 'historical':\n"
+            "            return build_historical_prompt(question, transitions_or_text)\n"
+            "        return build_implicit_prompt(question, transitions_or_text)\n"
+            "    # Improved prompt wording over baseline (V9-like) evidence text (for E2 ablation)\n"
+            "    if category == 'current':\n"
+            "        cat_instr = 'For current questions: change and before are null; after states the current fact; effective_version is the target version label.'\n"
+            "    elif category == 'historical':\n"
+            "        cat_instr = 'For historical questions: change and before are null; after states the fact at the requested historical time; effective_version is the version valid at that time.'\n"
+            "    else:\n"
+            "        cat_instr = 'For implicit-change questions: describe the change (max 60 words), cite before/after states with version labels (max 80 words each), effective_version is the destination version, and evidence_ids must cite only the supplied evidence packet.'\n"
+            "    return (\n"
+            "        'Answer from the evidence. Return ONE JSON object with keys:\\n'\n"
+            "        'change, before, after, effective_version, evidence_ids.\\n'\n"
+            "        f'{cat_instr}\\n'\n"
+            "        'before and after must be concise source-grounded state descriptions, at most 80 words each; never copy whole documents.\\n\\n'\n"
+            "        f'QUESTION:\\n{question}\\n\\nVERSIONED EVIDENCE:\\n{transitions_or_text}\\n\\n'\n"
+            "        'Return JSON only. Do not include Markdown fences or text outside JSON.'\n"
+            "    )\n\n"
+            "prepared = []\n"
+            "total_val_errs = 0\n"
+            "for rec in retrieval_records:\n"
+            "    hits = rec['retrieved']\n"
+            "    transitions = hits_to_v10_transitions(hits)\n"
+            "    errs = validate_transitions(transitions)\n"
+            "    total_val_errs += len(errs)\n"
+            "    clipped_transitions = [_clip_transition(t, rec['question'], 1400) for t in transitions]\n"
+            "    base_ev_text = build_baseline_evidence_text(hits, rec['question'])\n"
+            "    v10_ev_text = format_transitions_for_prompt(clipped_transitions)\n"
+            "    prepared.append({\n"
+            "        'query_id': rec['query_id'],\n"
+            "        'document_id': rec['document_id'],\n"
+            "        'category': rec['category'],\n"
+            "        'question': rec['question'],\n"
+            "        'transitions': transitions,\n"
+            "        'clipped_transitions': clipped_transitions,\n"
+            "        'validation_errors': errs,\n"
+            "        'baseline_ev_text': base_ev_text,\n"
+            "        'v10_ev_text': v10_ev_text,\n"
+            "        'prompts': {\n"
+            "            ('baseline', 'baseline'): build_baseline_prompt(rec['question'], base_ev_text),\n"
+            "            ('corrected', 'baseline'): build_baseline_prompt(rec['question'], v10_ev_text),\n"
+            "            ('baseline', 'improved'): build_improved_prompt(rec['question'], rec['category'], base_ev_text, use_transitions=False),\n"
+            "            ('corrected', 'improved'): build_improved_prompt(rec['question'], rec['category'], clipped_transitions, use_transitions=True),\n"
+            "        },\n"
+            "    })\n\n"
+            "# Persist reconstructed evidence packets for full auditability\n"
+            "with (OUT_DIR / 'reconstructed_evidence.jsonl').open('w', encoding='utf-8') as f:\n"
+            "    for p in prepared:\n"
+            "        row = {\n"
+            "            'query_id': p['query_id'],\n"
+            "            'category': p['category'],\n"
+            "            'validation_errors': p['validation_errors'],\n"
+            "            'transitions': [\n"
+            "                {\n"
+            "                    'evidence_id': t.evidence_id,\n"
+            "                    'doc_id': t.doc_id,\n"
+            "                    'from_version_label': t.from_version_label,\n"
+            "                    'to_version_label': t.to_version_label,\n"
+            "                    'change_type': t.change_type,\n"
+            "                    'before_status': t.before.status,\n"
+            "                    'before_text': t.before.text,\n"
+            "                    'after_status': t.after.status,\n"
+            "                    'after_text': t.after.text,\n"
+            "                    'retrieval_channel': t.retrieval_channel,\n"
+            "                }\n"
+            "                for t in p['transitions']\n"
+            "            ],\n"
+            "        }\n"
+            "        f.write(json.dumps(row, ensure_ascii=False) + '\\n')\n"
+            "print(f'Prepared {len(prepared)} queries. Total transition validation errors: {total_val_errs}')\n"
+            "max_p = max(len(v) for p in prepared for v in p['prompts'].values())\n"
+            "print(f'Max prompt length: {max_p} chars')\n",
+            "cell-evidence",
+        ),
+        _code(
+            "# Cell 6 — Load pinned Qwen/Qwen3-4B (NF4 4-bit + double quant, float16)\n"
+            "torch.manual_seed(SEED)\n"
+            "np.random.seed(SEED)\n"
+            "bnb_config = BitsAndBytesConfig(\n"
+            "    load_in_4bit=True,\n"
+            "    bnb_4bit_quant_type='nf4',\n"
+            "    bnb_4bit_use_double_quant=True,\n"
+            "    bnb_4bit_compute_dtype=torch.float16,\n"
+            ")\n"
+            "t_load = time.perf_counter()\n"
+            "tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)\n"
+            "if tokenizer.pad_token is None:\n"
+            "    tokenizer.pad_token = tokenizer.eos_token\n"
+            "model = AutoModelForCausalLM.from_pretrained(\n"
+            "    MODEL_ID,\n"
+            "    revision=MODEL_REVISION,\n"
+            "    quantization_config=bnb_config,\n"
+            "    device_map='auto',\n"
+            ")\n"
+            "model.eval()\n"
+            "print(f'Loaded {MODEL_ID}@{MODEL_REVISION[:12]} in {time.perf_counter()-t_load:.1f}s on {model.device}')\n\n"
+            "def generate_answer(prompt, *, max_new_tokens=384, do_sample=False, repetition_penalty=1.05, temperature=None):\n"
+            "    inputs = tokenizer([prompt], return_tensors='pt').to(model.device)\n"
+            "    kwargs = dict(\n"
+            "        max_new_tokens=max_new_tokens,\n"
+            "        do_sample=do_sample,\n"
+            "        repetition_penalty=repetition_penalty,\n"
+            "        pad_token_id=tokenizer.eos_token_id,\n"
+            "    )\n"
+            "    if do_sample and temperature is not None:\n"
+            "        kwargs['temperature'] = temperature\n"
+            "    t0 = time.perf_counter()\n"
+            "    with torch.inference_mode():\n"
+            "        out = model.generate(**inputs, **kwargs)\n"
+            "    gen_ids = out[0][inputs['input_ids'].shape[-1]:]\n"
+            "    text = tokenizer.decode(gen_ids, skip_special_tokens=True)\n"
+            "    return text, int(gen_ids.shape[0]), (time.perf_counter() - t0)\n",
+            "cell-model",
+        ),
+        _code(
+            "# Cell 7 — Shared Evaluator (identical across E0–E5)\n"
+            "GOLD_BY_ID = {q['query_id']: q for q in bundle.questions}\n\n"
+            "def token_f1(pred, ref):\n"
+            "    p_toks = re.findall(r'[a-z0-9_]+', str(pred or '').lower())\n"
+            "    r_toks = re.findall(r'[a-z0-9_]+', str(ref or '').lower())\n"
+            "    if not p_toks or not r_toks:\n"
+            "        return 0.0\n"
+            "    overlap = sum((Counter(p_toks) & Counter(r_toks)).values())\n"
+            "    if overlap == 0:\n"
+            "        return 0.0\n"
+            "    prec = overlap / len(p_toks)\n"
+            "    rec = overlap / len(r_toks)\n"
+            "    return 2.0 * prec * rec / (prec + rec)\n\n"
+            "def repo_cluster_bootstrap_ci(rows, metric_key, n_draws=10000, seed=SEED):\n"
+            "    by_repo = defaultdict(list)\n"
+            "    for r in rows:\n"
+            "        by_repo[r['document_id']].append(float(r[metric_key]))\n"
+            "    repos = sorted(by_repo.keys())\n"
+            "    if len(repos) < 2:\n"
+            "        return [None, None]\n"
+            "    repo_means = np.array([np.mean(by_repo[k]) for k in repos], dtype=float)\n"
+            "    rng = np.random.default_rng(seed)\n"
+            "    idx = rng.integers(0, len(repos), size=(n_draws, len(repos)))\n"
+            "    draws = repo_means[idx].mean(axis=1)\n"
+            "    return [float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))]\n\n"
+            "def extract_json_lenient(raw):\n"
+            "    text = str(raw or '').strip()\n"
+            "    if text.startswith('```'):\n"
+            "        text = re.sub(r'^```(?:json)?\\s*', '', text, flags=re.IGNORECASE)\n"
+            "        text = re.sub(r'\\s*```\\s*$', '', text)\n"
+            "    s = text.find('{')\n"
+            "    if s < 0:\n"
+            "        return None\n"
+            "    depth, quoted, esc = 0, False, False\n"
+            "    for i in range(s, len(text)):\n"
+            "        ch = text[i]\n"
+            "        if quoted:\n"
+            "            if esc:\n"
+            "                esc = False\n"
+            "            elif ch == '\\\\':\n"
+            "                esc = True\n"
+            "            elif ch == '\"':\n"
+            "                quoted = False\n"
+            "            continue\n"
+            "        if ch == '\"':\n"
+            "            quoted = True\n"
+            "        elif ch == '{':\n"
+            "            depth += 1\n"
+            "        elif ch == '}':\n"
+            "            depth -= 1\n"
+            "            if depth == 0:\n"
+            "                try:\n"
+            "                    obj = json.loads(text[s:i+1])\n"
+            "                    return obj if isinstance(obj, dict) else None\n"
+            "                except json.JSONDecodeError:\n"
+            "                    return None\n"
+            "    return None\n\n"
+            "def score_experiment(exp_name, records):\n"
+            "    scored = []\n"
+            "    for r in records:\n"
+            "        q = GOLD_BY_ID[r['query_id']]\n"
+            "        gold_ans = q['expected_answer']\n"
+            "        gold_ver = q['target_version_label']\n"
+            "        cat = q['category']\n"
+            "        parsed = extract_json_lenient(r['raw_output'])\n"
+            "        keys_ok = bool(parsed is not None and set(parsed.keys()) == {'change', 'before', 'after', 'effective_version', 'evidence_ids'})\n"
+            "        val = validate_prompt_output_detailed(r['raw_output'], r['transitions'], category=cat)\n"
+            "        if parsed is not None:\n"
+            "            if cat in ('current', 'historical'):\n"
+            "                ans_text = parsed.get('after') or parsed.get('change') or ''\n"
+            "            else:\n"
+            "                ans_text = parsed.get('change') or parsed.get('after') or ''\n"
+            "            pred_ver = parsed.get('effective_version') or ''\n"
+            "            ev_ids = parsed.get('evidence_ids') if isinstance(parsed.get('evidence_ids'), list) else []\n"
+            "            allowed_ids = {t.evidence_id for t in r['transitions']}\n"
+            "            ev_valid = bool(ev_ids) and all(isinstance(i, str) and i in allowed_ids for i in ev_ids)\n"
+            "        else:\n"
+            "            ans_text, pred_ver, ev_ids, ev_valid = '', '', [], False\n"
+            "        f1_ans = token_f1(ans_text, gold_ans)\n"
+            "        f1_raw = token_f1(r['raw_output'], gold_ans)\n"
+            "        f1_change = token_f1(parsed.get('change', '') if parsed else '', gold_ans)\n"
+            "        scored.append({\n"
+            "            'experiment': exp_name,\n"
+            "            'query_id': r['query_id'],\n"
+            "            'document_id': q['document_id'],\n"
+            "            'category': cat,\n"
+            "            'primary_token_f1': f1_ans,\n"
+            "            'raw_output_f1': f1_raw,\n"
+            "            'change_field_f1': f1_change,\n"
+            "            'valid_json': float(keys_ok),\n"
+            "            'strict_schema_valid': float(val['valid']),\n"
+            "            'valid_abstention': float(val['abstained']),\n"
+            "            'validation_status': val['status'],\n"
+            "            'expected_version': gold_ver,\n"
+            "            'predicted_version': pred_ver,\n"
+            "            'version_correct': float(pred_ver == gold_ver),\n"
+            "            'evidence_ids_valid': float(ev_valid),\n"
+            "            'generated_tokens': r['generated_tokens'],\n"
+            "            'latency_seconds': r['latency_seconds'],\n"
+            "        })\n"
+            "    n = len(scored)\n"
+            "    by_cat = {}\n"
+            "    for cat in sorted({s['category'] for s in scored}):\n"
+            "        sub = [s for s in scored if s['category'] == cat]\n"
+            "        by_cat[cat] = {\n"
+            "            'n': len(sub),\n"
+            "            'primary_token_f1': float(np.mean([s['primary_token_f1'] for s in sub])),\n"
+            "            'valid_json_rate': float(np.mean([s['valid_json'] for s in sub])),\n"
+            "            'version_accuracy': float(np.mean([s['version_correct'] for s in sub])),\n"
+            "        }\n"
+            "    summary = {\n"
+            "        'experiment': exp_name,\n"
+            "        'n': n,\n"
+            "        'primary_token_f1_mean': float(np.mean([s['primary_token_f1'] for s in scored])),\n"
+            "        'primary_token_f1_ci95_repo_cluster': repo_cluster_bootstrap_ci(scored, 'primary_token_f1'),\n"
+            "        'raw_output_f1_mean': float(np.mean([s['raw_output_f1'] for s in scored])),\n"
+            "        'change_field_f1_mean': float(np.mean([s['change_field_f1'] for s in scored])),\n"
+            "        'valid_json_count': int(sum(s['valid_json'] for s in scored)),\n"
+            "        'valid_json_rate': float(np.mean([s['valid_json'] for s in scored])),\n"
+            "        'strict_schema_valid_count': int(sum(s['strict_schema_valid'] for s in scored)),\n"
+            "        'strict_schema_valid_rate': float(np.mean([s['strict_schema_valid'] for s in scored])),\n"
+            "        'valid_abstention_count': int(sum(s['valid_abstention'] for s in scored)),\n"
+            "        'version_correct_count': int(sum(s['version_correct'] for s in scored)),\n"
+            "        'version_accuracy': float(np.mean([s['version_correct'] for s in scored])),\n"
+            "        'evidence_ids_valid_count': int(sum(s['evidence_ids_valid'] for s in scored)),\n"
+            "        'evidence_ids_valid_rate': float(np.mean([s['evidence_ids_valid'] for s in scored])),\n"
+            "        'mean_latency_s': float(np.mean([s['latency_seconds'] for s in scored])),\n"
+            "        'by_category': by_cat,\n"
+            "    }\n"
+            "    return scored, summary\n",
+            "cell-eval",
+        ),
+        _code(
+            "# Cell 8 — Execute controlled experiments E0–E4 (resumable checkpoints)\n"
+            "EXPERIMENTS = {\n"
+            "    'E0': {'evidence': 'baseline',  'prompt': 'baseline', 'decode': {'max_new_tokens': 384, 'do_sample': False, 'repetition_penalty': 1.05}},\n"
+            "    'E1': {'evidence': 'corrected', 'prompt': 'baseline', 'decode': {'max_new_tokens': 384, 'do_sample': False, 'repetition_penalty': 1.05}},\n"
+            "    'E2': {'evidence': 'baseline',  'prompt': 'improved', 'decode': {'max_new_tokens': 384, 'do_sample': False, 'repetition_penalty': 1.05}},\n"
+            "    'E3': {'evidence': 'baseline',  'prompt': 'baseline', 'decode': {'max_new_tokens': 512, 'do_sample': False, 'repetition_penalty': 1.05}},\n"
+            "    'E4': {'evidence': 'corrected', 'prompt': 'improved', 'decode': {'max_new_tokens': 384, 'do_sample': False, 'repetition_penalty': 1.05}},\n"
+            "}\n\n"
+            "def run_one_experiment(exp_name, spec):\n"
+            "    exp_dir = OUT_DIR / 'experiments' / exp_name\n"
+            "    exp_dir.mkdir(parents=True, exist_ok=True)\n"
+            "    cfg_fp = hashlib.sha256(json.dumps({'spec': spec, 'dataset': DATASET_FINGERPRINT, 'model': MODEL_REVISION}, sort_keys=True).encode()).hexdigest()\n"
+            "    ckpt_path = exp_dir / 'raw_generations.jsonl'\n"
+            "    done = {}\n"
+            "    if ckpt_path.exists():\n"
+            "        for line in ckpt_path.read_text(encoding='utf-8').splitlines():\n"
+            "            if line.strip():\n"
+            "                row = json.loads(line)\n"
+            "                if row.get('config_fingerprint') == cfg_fp:\n"
+            "                    done[row['query_id']] = row\n"
+            "    records = []\n"
+            "    print(f'\\n--- Running {exp_name}: {spec} (resumed {len(done)}/{len(prepared)}) ---')\n"
+            "    for item in prepared:\n"
+            "        qid = item['query_id']\n"
+            "        prompt = item['prompts'][(spec['evidence'], spec['prompt'])]\n"
+            "        if qid in done:\n"
+            "            row = done[qid]\n"
+            "        else:\n"
+            "            raw_out, n_tok, lat = generate_answer(prompt, **spec['decode'])\n"
+            "            row = {\n"
+            "                'experiment': exp_name,\n"
+            "                'config_fingerprint': cfg_fp,\n"
+            "                'query_id': qid,\n"
+            "                'category': item['category'],\n"
+            "                'prompt_sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),\n"
+            "                'prompt': prompt,\n"
+            "                'raw_output': raw_out,\n"
+            "                'generated_tokens': n_tok,\n"
+            "                'latency_seconds': lat,\n"
+            "                'decode': spec['decode'],\n"
+            "            }\n"
+            "            with ckpt_path.open('a', encoding='utf-8') as f:\n"
+            "                f.write(json.dumps(row, ensure_ascii=False) + '\\n')\n"
+            "            print(f'  [{exp_name}] {qid}: {n_tok} toks, {lat:.1f}s')\n"
+            "        records.append({**row, 'transitions': item['transitions']})\n"
+            "    scored, summary = score_experiment(exp_name, records)\n"
+            "    summary['spec'] = spec\n"
+            "    summary['config_fingerprint'] = cfg_fp\n"
+            "    pd.DataFrame(scored).to_csv(exp_dir / 'per_question_scores.csv', index=False)\n"
+            "    (exp_dir / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')\n"
+            "    print(f'  => {exp_name}: F1={summary[\"primary_token_f1_mean\"]:.4f} | JSON={summary[\"valid_json_count\"]}/{summary[\"n\"]} | VerAcc={summary[\"version_correct_count\"]}/{summary[\"n\"]}')\n"
+            "    return scored, summary\n\n"
+            "all_scored = {}\n"
+            "all_summaries = {}\n"
+            "for name, spec in EXPERIMENTS.items():\n"
+            "    s_rows, s_sum = run_one_experiment(name, spec)\n"
+            "    all_scored[name] = s_rows\n"
+            "    all_summaries[name] = s_sum\n",
+            "cell-run-e0-e4",
+        ),
+        _code(
+            "# Cell 9 — Select & run E5 (best evidence x best prompt x best decode)\n"
+            "best_ev = 'corrected' if all_summaries['E1']['primary_token_f1_mean'] >= all_summaries['E0']['primary_token_f1_mean'] else 'baseline'\n"
+            "best_pr = 'improved' if all_summaries['E2']['primary_token_f1_mean'] >= all_summaries['E0']['primary_token_f1_mean'] else 'baseline'\n"
+            "best_dec = EXPERIMENTS['E3']['decode'] if (\n"
+            "    all_summaries['E3']['primary_token_f1_mean'] > all_summaries['E0']['primary_token_f1_mean']\n"
+            "    or all_summaries['E3']['valid_json_count'] > all_summaries['E0']['valid_json_count']\n"
+            ") else EXPERIMENTS['E0']['decode']\n\n"
+            "e5_spec = {'evidence': best_ev, 'prompt': best_pr, 'decode': best_dec}\n"
+            "# Check if E5 matches an already-executed experiment exactly to avoid redundant GPU time\n"
+            "reuse_name = next((k for k, v in EXPERIMENTS.items() if v == e5_spec), None)\n"
+            "if reuse_name is not None:\n"
+            "    print(f'E5 matches {reuse_name} exactly ({e5_spec}); reusing verified outputs without duplicate generation.')\n"
+            "    e5_dir = OUT_DIR / 'experiments' / 'E5'\n"
+            "    e5_dir.mkdir(parents=True, exist_ok=True)\n"
+            "    e5_scored = [{**r, 'experiment': 'E5'} for r in all_scored[reuse_name]]\n"
+            "    e5_sum = {**all_summaries[reuse_name], 'experiment': 'E5', 'reused_from': reuse_name, 'spec': e5_spec}\n"
+            "    pd.DataFrame(e5_scored).to_csv(e5_dir / 'per_question_scores.csv', index=False)\n"
+            "    (e5_dir / 'summary.json').write_text(json.dumps(e5_sum, indent=2), encoding='utf-8')\n"
+            "    all_scored['E5'] = e5_scored\n"
+            "    all_summaries['E5'] = e5_sum\n"
+            "else:\n"
+            "    e5_scored, e5_sum = run_one_experiment('E5', e5_spec)\n"
+            "    all_scored['E5'] = e5_scored\n"
+            "    all_summaries['E5'] = e5_sum\n",
+            "cell-run-e5",
+        ),
+        _code(
+            "# Cell 10 — Consolidated comparison table, report, manifest, and archive\n"
+            "e0_f1 = all_summaries['E0']['primary_token_f1_mean']\n"
+            "table_rows = []\n"
+            "for name in ['E0', 'E1', 'E2', 'E3', 'E4', 'E5']:\n"
+            "    s = all_summaries[name]\n"
+            "    spec = s['spec']\n"
+            "    table_rows.append({\n"
+            "        'experiment': name,\n"
+            "        'evidence': spec['evidence'],\n"
+            "        'prompt': spec['prompt'],\n"
+            "        'max_new_tokens': spec['decode']['max_new_tokens'],\n"
+            "        'n': s['n'],\n"
+            "        'primary_token_f1': round(s['primary_token_f1_mean'], 4),\n"
+            "        'delta_vs_E0': round(s['primary_token_f1_mean'] - e0_f1, 4),\n"
+            "        'valid_json': f\"{s['valid_json_count']}/{s['n']}\",\n"
+            "        'valid_json_rate': round(s['valid_json_rate'], 4),\n"
+            "        'strict_schema_valid': f\"{s['strict_schema_valid_count']}/{s['n']}\",\n"
+            "        'version_accuracy': f\"{s['version_correct_count']}/{s['n']}\",\n"
+            "        'version_accuracy_rate': round(s['version_accuracy'], 4),\n"
+            "        'evidence_ids_valid': f\"{s['evidence_ids_valid_count']}/{s['n']}\",\n"
+            "        'change_field_f1': round(s['change_field_f1_mean'], 4),\n"
+            "        'raw_output_f1': round(s['raw_output_f1_mean'], 4),\n"
+            "        'ci95_low': s['primary_token_f1_ci95_repo_cluster'][0],\n"
+            "        'ci95_high': s['primary_token_f1_ci95_repo_cluster'][1],\n"
+            "    })\n"
+            "df_comp = pd.DataFrame(table_rows)\n"
+            "df_comp.to_csv(OUT_DIR / 'comparison_table.csv', index=False)\n"
+            "print('\\n=== CONSOLIDATED V10 COMPARISON (DEV SPLIT ONLY, N=9) ===')\n"
+            "print(df_comp.to_string(index=False))\n\n"
+            "manifest_out = {\n"
+            "    'run_id': RUN_ID,\n"
+            "    'model_id': MODEL_ID,\n"
+            "    'model_revision': MODEL_REVISION,\n"
+            "    'quantization': 'NF4 4-bit + double quant, compute_dtype=float16',\n"
+            "    'seed': SEED,\n"
+            "    'top_k': TOP_K,\n"
+            "    'rrf_k': RRF_K,\n"
+            "    'gpu_name': GPU_NAME,\n"
+            "    'gpu_vram_gib': GPU_VRAM_GIB,\n"
+            "    'python_version': sys.version,\n"
+            "    'torch_version': torch.__version__,\n"
+            "    'transformers_version': transformers.__version__,\n"
+            "    'sqlite_version': sqlite3.sqlite_version,\n"
+            "    'dataset_dir': str(INPUT_DIR),\n"
+            "    'dataset_fingerprint': DATASET_FINGERPRINT,\n"
+            "    'development_repos': [d['source_id'] for d in bundle.manifest['documents']],\n"
+            "    'held_out_excluded': ['celery/celery', 'pytest-dev/pytest', 'numpy/numpy'],\n"
+            "    'embedded_code_sha256': EXPECTED_HASHES,\n"
+            "    'index_stats': index_stats,\n"
+            "    'retrieval_summary': ret_summary,\n"
+            "    'experiments': all_summaries,\n"
+            "}\n"
+            "(OUT_DIR / 'experiment_manifest.json').write_text(json.dumps(manifest_out, indent=2), encoding='utf-8')\n"
+            "(OUT_DIR / 'summary.json').write_text(json.dumps({'run_id': RUN_ID, 'comparison': table_rows, 'retrieval': ret_summary}, indent=2), encoding='utf-8')\n\n"
+            "md_lines = [\n"
+            "    f'# VeriDiff-RAG V10 Development Experiment Report (`{RUN_ID}`)',\n"
+            "    '',\n"
+            "    f'- **Model:** `{MODEL_ID}` @ `{MODEL_REVISION}` (NF4 4-bit + DQ, float16)',\n"
+            "    f'- **GPU:** `{GPU_NAME}` ({GPU_VRAM_GIB} GiB VRAM)',\n"
+            "    f'- **Dataset:** `{INPUT_DIR.name}` (fingerprint `{DATASET_FINGERPRINT[:16]}...`, N=9 dev questions)',\n"
+            "    '- **Held-out repos excluded:** Celery, pytest, NumPy',\n"
+            "    '',\n"
+            "    '| Experiment | Evidence | Prompt | MaxTok | Token F1 | Δ vs E0 | JSON valid | Version acc |',\n"
+            "    '|---|---|---|---:|---:|---:|---:|---:|',\n"
+            "]\n"
+            "for row in table_rows:\n"
+            "    md_lines.append(\n"
+            "        f\"| {row['experiment']} | {row['evidence']} | {row['prompt']} | {row['max_new_tokens']} | \"\n"
+            "        f\"{row['primary_token_f1']:.4f} | {row['delta_vs_E0']:+.4f} | {row['valid_json']} | {row['version_accuracy']} |\"\n"
+            "    )\n"
+            "md_lines.append('\\n*Note: Development split only (N=9). No statistical significance or generalization claims.*')\n"
+            "(OUT_DIR / 'RESULTS_REPORT.md').write_text('\\n'.join(md_lines) + '\\n', encoding='utf-8')\n\n"
+            "archive_path = Path('/kaggle/working/veridiff_rag_v10_results.tar.gz')\n"
+            "with tarfile.open(archive_path, 'w:gz') as tf:\n"
+            "    tf.add(OUT_DIR, arcname='v10_results')\n"
+            "print(f'\\nSaved archive: {archive_path} ({archive_path.stat().st_size} bytes)')\n",
+            "cell-report",
+        ),
+    ]
+
+    nb = {
+        "nbformat": 4,
+        "nbformat_minor": 5,
+        "metadata": {
+            "kernelspec": {
+                "display_name": "Python 3",
+                "language": "python",
+                "name": "python3",
+            },
+            "language_info": {
+                "name": "python",
+                "version": "3.11.9",
+            },
+        },
+        "cells": cells,
+    }
+    OUT_PATH.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    # Self-verify JSON validity & Python syntax of every code cell
+    loaded = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+    for i, c in enumerate(loaded["cells"]):
+        if c["cell_type"] == "code":
+            compile("".join(c["source"]), f"<cell-{i}>", "exec")
+    print(f"Wrote & verified {OUT_PATH} ({OUT_PATH.stat().st_size} bytes, {len(loaded['cells'])} cells)")
+
+
+if __name__ == "__main__":
+    main()

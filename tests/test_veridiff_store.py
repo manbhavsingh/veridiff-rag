@@ -105,3 +105,18 @@ def test_chunk_search_can_be_scoped_to_valid_time(tmp_path: Path) -> None:
     march = engine.search_chunks("Install tool", canonical_uri=URI, as_of="2025-03-01T00:00:00Z")
     assert len(january) == 1 and "alpha" in january[0]["text"]
     assert len(march) == 1 and "beta" in march[0]["text"]
+
+
+def test_delta_search_returns_old_and_new_text(tmp_path: Path) -> None:
+    store = VeriDiffStore(tmp_path / "memory.db")
+    uri = "https://example.test/docs/api.md"
+    store.ingest_markdown(uri, "# API\n\nUse timeout=30.\n", valid_from="2025-01-01T00:00:00Z", version_label="v1")
+    store.ingest_markdown(uri, "# API\n\nUse timeout=60.\n", valid_from="2025-02-01T00:00:00Z", version_label="v2")
+
+    hits = store.search_deltas("timeout", canonical_uri=uri)
+    assert len(hits) == 1
+    hit = hits[0]
+    assert hit["change_type"] == "MODIFIED"
+    assert "timeout=30" in hit["old_text"]
+    assert "timeout=60" in hit["new_text"]
+    assert "Old:" in hit["diff_text"] and "New:" in hit["diff_text"]

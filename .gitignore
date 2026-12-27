@@ -23,3 +23,6 @@ experiments/datasets/private/*
 results/smoke_test/
 data/smoke_test/downloads/
 data/smoke_test/corpus/snapshots/
+
+# Local auth / agent tool state
+.permanent/

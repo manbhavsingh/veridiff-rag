@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.0",
+  "description": "VeriDiff-RAG Zero-GPU Smoke Test Corpus (10 public open-source documentation pages, 37 release-tagged snapshots)",
+  "selection_note": "Evaluated VersionQA-Software (jofulab/versionrag, MIT code / mixed-open-source data); selected official release-tagged GitHub Markdown docs for explicit per-file SPDX licensing, exact GitHub Release published_at timestamps, and compact reproducible snapshots.",
+  "documents": [
+    {
+      "doc_id": "httpx_quickstart",
+      "canonical_uri": "https://github.com/encode/httpx/blob/main/docs/quickstart.md",
+      "repository": "encode/httpx",
+      "title": "HTTPX QuickStart",
+      "license": "BSD-3-Clause",
+      "attribution": "Copyright (c) 2019, Encode OSS Ltd. (encode/httpx)",
+      "versions": [
+        {
+          "version_label": "0.7.2",
+          "valid_from": "2019-08-29T14:45:37Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.7.2/docs/quickstart.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.7.2/docs/quickstart.md",
+          "commit_sha": "8c456e48e9a4d99b5fc0fae45dbdf8941ee7f8d7",
+          "retrieved_at": "2026-12-15T11:05:28+00:00",
+          "sha256": "07f1713fca64aa743666312655de57cad8a1edb9d480dab6c548bcf1872b2897",
+          "local_path": "data/smoke_test/corpus/documents/httpx_quickstart/0.7.2.md"
+        },
+        {
+          "version_label": "0.15.4",
+          "valid_from": "2020-09-25T11:35:18Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.15.4/docs/quickstart.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.15.4/docs/quickstart.md",
+          "commit_sha": "a7a76fbb12479fa82e718322e43fc511dec0eb21",
+          "retrieved_at": "2026-12-15T11:05:30+00:00",
+          "sha256": "c3700232ff51bba616df86fc86169429d11b558b3b1e1bea126945fefa3b235b",
+          "local_path": "data/smoke_test/corpus/documents/httpx_quickstart/0.15.4.md"
+        },
+        {
+          "version_label": "0.23.0",
+          "valid_from": "2022-05-23T15:31:24Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.23.0/docs/quickstart.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.23.0/docs/quickstart.md",
+          "commit_sha": "89cdd903b2f339c6ae319773c31b8c9352bd9cd8",
+          "retrieved_at": "2026-12-15T11:05:32+00:00",
+          "sha256": "3afd6ce739646c4437e35e013dda16ea3ee12b65daabf9b71ac2b25d4be0fb3e",
+          "local_path": "data/smoke_test/corpus/documents/httpx_quickstart/0.23.0.md"
+        },
+        {
+          "version_label": "0.29.0",
+          "valid_from": "2026-11-26T15:14:12Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.29.0/docs/quickstart.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.29.0/docs/quickstart.md",
+          "commit_sha": "c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
+          "retrieved_at": "2026-12-15T11:05:34+00:00",
+          "sha256": "c911c7def119041a4ad2b436548eacc00a825ee5cb5c234b85a8e04c8da64811",
+          "local_path": "data/smoke_test/corpus/documents/httpx_quickstart/0.29.0.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "httpx_async",
+      "canonical_uri": "https://github.com/encode/httpx/blob/main/docs/async.md",
+      "repository": "encode/httpx",
+      "title": "HTTPX Async Support",
+      "license": "BSD-3-Clause",
+      "attribution": "Copyright (c) 2019, Encode OSS Ltd. (encode/httpx)",
+      "versions": [
+        {
+          "version_label": "0.7.2",
+          "valid_from": "2019-08-29T14:45:37Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.7.2/docs/async.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.7.2/docs/async.md",
+          "commit_sha": "8c456e48e9a4d99b5fc0fae45dbdf8941ee7f8d7",
+          "retrieved_at": "2026-12-15T11:05:36+00:00",
+          "sha256": "104fc9d648c5c4d987848912e3238d69c9974d029524796d7708346191065721",
+          "local_path": "data/smoke_test/corpus/documents/httpx_async/0.7.2.md"
+        },
+        {
+          "version_label": "0.15.4",
+          "valid_from": "2020-09-25T11:35:18Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.15.4/docs/async.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.15.4/docs/async.md",
+          "commit_sha": "a7a76fbb12479fa82e718322e43fc511dec0eb21",
+          "retrieved_at": "2026-12-15T11:05:38+00:00",
+          "sha256": "054ddd4c0e6650811ab9aab064f54b1678c563aea33a8c5cd680c7e4ddc52d92",
+          "local_path": "data/smoke_test/corpus/documents/httpx_async/0.15.4.md"
+        },
+        {
+          "version_label": "0.23.0",
+          "valid_from": "2022-05-23T15:31:24Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.23.0/docs/async.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.23.0/docs/async.md",
+          "commit_sha": "89cdd903b2f339c6ae319773c31b8c9352bd9cd8",
+          "retrieved_at": "2026-12-15T11:05:40+00:00",
+          "sha256": "5ecfd9d6195bc1ebb551a829a6abad05b175a360a156f40df09c0993442e70c0",
+          "local_path": "data/smoke_test/corpus/documents/httpx_async/0.23.0.md"
+        },
+        {
+          "version_label": "0.29.0",
+          "valid_from": "2026-11-26T15:14:12Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/encode/httpx/0.29.0/docs/async.md",
+          "html_url": "https://github.com/encode/httpx/blob/0.29.0/docs/async.md",
+          "commit_sha": "c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
+          "retrieved_at": "2026-12-15T11:05:42+00:00",
+          "sha256": "b0722b05e5b8aad6b2518fda345907092a5d4f11c337d50242f7a0a03e739e5b",
+          "local_path": "data/smoke_test/corpus/documents/httpx_async/0.29.0.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "fastapi_cors",
+      "canonical_uri": "https://github.com/fastapi/fastapi/blob/main/docs/en/docs/tutorial/cors.md",
+      "repository": "fastapi/fastapi",
+      "title": "FastAPI CORS (Cross-Origin Resource Sharing)",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2018 Sebastián Ramírez (fastapi/fastapi)",
+      "versions": [
+        {
+          "version_label": "0.131.0",
+          "valid_from": "2026-02-22T16:37:18Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/0.131.0/docs/en/docs/tutorial/cors.md",
+          "html_url": "https://github.com/fastapi/fastapi/blob/0.131.0/docs/en/docs/tutorial/cors.md",
+          "commit_sha": "b423b73c355bc401cb49f43cb5ca14515ac088cd",
+          "retrieved_at": "2026-12-15T11:05:44+00:00",
+          "sha256": "d9a7b8405f26c8b6a91b585bd6fa68b9f4ae1ed4afe172b57ac8fa0d2f755fc1",
+          "local_path": "data/smoke_test/corpus/documents/fastapi_cors/0.131.0.md"
+        },
+        {
+          "version_label": "0.140.9",
+          "valid_from": "2026-07-28T12:38:03Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/0.140.9/docs/en/docs/tutorial/cors.md",
+          "html_url": "https://github.com/fastapi/fastapi/blob/0.140.9/docs/en/docs/tutorial/cors.md",
+          "commit_sha": "6b6c0326587bd240bcee7b4c43295951d36e82dd",
+          "retrieved_at": "2026-12-15T11:05:46+00:00",
+          "sha256": "da167c442cc3a73a776782a3e45936165c713e63cc40a9f0117d490a51a60b17",
+          "local_path": "data/smoke_test/corpus/documents/fastapi_cors/0.140.9.md"
+        },
+        {
+          "version_label": "0.168.1",
+          "valid_from": "2026-12-14T18:08:29Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/0.168.1/docs/en/docs/tutorial/cors.md",
+          "html_url": "https://github.com/fastapi/fastapi/blob/0.168.1/docs/en/docs/tutorial/cors.md",
+          "commit_sha": "37949d8ed5ff3be17e3ef776e8dd41f991707001",
+          "retrieved_at": "2026-12-15T11:05:49+00:00",
+          "sha256": "e22353c42a79d2e4f1fc4de52ea21148121dc1107cc78a8af927c20e3a51016a",
+          "local_path": "data/smoke_test/corpus/documents/fastapi_cors/0.168.1.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "pydantic_config",
+      "canonical_uri": "https://github.com/pydantic/pydantic/blob/main/docs/concepts/config.md",
+      "repository": "pydantic/pydantic",
+      "title": "Pydantic Configuration",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2017 to present Pydantic Services Inc. (pydantic/pydantic)",
+      "versions": [
+        {
+          "version_label": "v2.7.1",
+          "valid_from": "2024-04-23T13:11:29Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/pydantic/pydantic/v2.7.1/docs/concepts/config.md",
+          "html_url": "https://github.com/pydantic/pydantic/blob/v2.7.1/docs/concepts/config.md",
+          "commit_sha": "26129479a06960af9d02d3a948e51985fe59ed4b",
+          "retrieved_at": "2026-12-15T11:05:51+00:00",
+          "sha256": "1b44e622d8ef936ad8f0a29baa082cb943d8ec0ec64437c5a92e23433c41962a",
+          "local_path": "data/smoke_test/corpus/documents/pydantic_config/v2.7.1.md"
+        },
+        {
+          "version_label": "v2.11.5",
+          "valid_from": "2025-05-23T08:58:29Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/pydantic/pydantic/v2.11.5/docs/concepts/config.md",
+          "html_url": "https://github.com/pydantic/pydantic/blob/v2.11.5/docs/concepts/config.md",
+          "commit_sha": "5e6d1dc71fe9bd832635cb2e9b4af92286fd00b8",
+          "retrieved_at": "2026-12-15T11:05:53+00:00",
+          "sha256": "cc063cbc8c89780674d8c79deb67f7dc601e83b050311776bf48168eb3cd5d0e",
+          "local_path": "data/smoke_test/corpus/documents/pydantic_config/v2.11.5.md"
+        },
+        {
+          "version_label": "v2.14.4",
+          "valid_from": "2026-11-19T13:50:36Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/pydantic/pydantic/v2.14.4/docs/concepts/config.md",
+          "html_url": "https://github.com/pydantic/pydantic/blob/v2.14.4/docs/concepts/config.md",
+          "commit_sha": "1642a816171707dd8c58da6fff8061a59348402c",
+          "retrieved_at": "2026-12-15T11:05:56+00:00",
+          "sha256": "b7feb6acd6eac55c23979954f0332c4ad59dd1f8b65a66ec8f0502cad9f5f422",
+          "local_path": "data/smoke_test/corpus/documents/pydantic_config/v2.14.4.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "ruff_linter",
+      "canonical_uri": "https://github.com/astral-sh/ruff/blob/main/docs/linter.md",
+      "repository": "astral-sh/ruff",
+      "title": "Ruff Linter",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2022 Astral Software Inc. (astral-sh/ruff)",
+      "versions": [
+        {
+          "version_label": "0.8.5",
+          "valid_from": "2025-01-02T12:09:07Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/astral-sh/ruff/0.8.5/docs/linter.md",
+          "html_url": "https://github.com/astral-sh/ruff/blob/0.8.5/docs/linter.md",
+          "commit_sha": "11e873eb45628c35b6d1c4bdaa1e515701ba601a",
+          "retrieved_at": "2026-12-15T11:05:58+00:00",
+          "sha256": "6706c9a8a71fc3df4f3ccf4054fa7ab222c3e846df27f0e9f86565725c67f688",
+          "local_path": "data/smoke_test/corpus/documents/ruff_linter/0.8.5.md"
+        },
+        {
+          "version_label": "0.12.5",
+          "valid_from": "2025-07-24T13:33:33Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/astral-sh/ruff/0.12.5/docs/linter.md",
+          "html_url": "https://github.com/astral-sh/ruff/blob/0.12.5/docs/linter.md",
+          "commit_sha": "d13228ab856f8cce47b3031cb2b4f2a35401e7eb",
+          "retrieved_at": "2026-12-15T11:06:01+00:00",
+          "sha256": "e79b5fade6566c4d4f730160b96a29bb24803d8984ae0dae63f6779e9abd9ca8",
+          "local_path": "data/smoke_test/corpus/documents/ruff_linter/0.12.5.md"
+        },
+        {
+          "version_label": "0.15.8",
+          "valid_from": "2026-03-26T19:09:30Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/astral-sh/ruff/0.15.8/docs/linter.md",
+          "html_url": "https://github.com/astral-sh/ruff/blob/0.15.8/docs/linter.md",
+          "commit_sha": "c2a8815842f9dc5d24ec19385eae0f1a7188b0d9",
+          "retrieved_at": "2026-12-15T11:06:03+00:00",
+          "sha256": "2e6a7c88103f712bb991dd770e0cb26e036adb8abe77756bc4ace9ae3b8bf35c",
+          "local_path": "data/smoke_test/corpus/documents/ruff_linter/0.15.8.md"
+        },
+        {
+          "version_label": "0.17.7",
+          "valid_from": "2026-12-10T16:25:04Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/astral-sh/ruff/0.17.7/docs/linter.md",
+          "html_url": "https://github.com/astral-sh/ruff/blob/0.17.7/docs/linter.md",
+          "commit_sha": "68ee7e86ace3143d849d0b76b1e62da668a8dc91",
+          "retrieved_at": "2026-12-15T11:06:06+00:00",
+          "sha256": "df29c1509d01bffd38097b19f255358d7d7fc584e49b9bbc6296ae1c84a21a88",
+          "local_path": "data/smoke_test/corpus/documents/ruff_linter/0.17.7.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "mkdocs_config",
+      "canonical_uri": "https://github.com/mkdocs/mkdocs/blob/main/docs/user-guide/configuration.md",
+      "repository": "mkdocs/mkdocs",
+      "title": "MkDocs Configuration",
+      "license": "BSD-2-Clause",
+      "attribution": "Copyright (c) 2014, Tom Christie / MkDocs (mkdocs/mkdocs)",
+      "versions": [
+        {
+          "version_label": "1.2.2",
+          "valid_from": "2021-07-18T19:32:00Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/mkdocs/mkdocs/1.2.2/docs/user-guide/configuration.md",
+          "html_url": "https://github.com/mkdocs/mkdocs/blob/1.2.2/docs/user-guide/configuration.md",
+          "commit_sha": "52ed45a58cbec0d9860d13e5ac123d6fd14aeca6",
+          "retrieved_at": "2026-12-15T11:06:09+00:00",
+          "sha256": "7fc304de9c348d290d4b9ad62288e87e6e0c611114f959543fc09d50f994ac18",
+          "local_path": "data/smoke_test/corpus/documents/mkdocs_config/1.2.2.md"
+        },
+        {
+          "version_label": "1.4.0",
+          "valid_from": "2022-09-27T17:38:06Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/mkdocs/mkdocs/1.4.0/docs/user-guide/configuration.md",
+          "html_url": "https://github.com/mkdocs/mkdocs/blob/1.4.0/docs/user-guide/configuration.md",
+          "commit_sha": "927ee2684b7534b6dedf681fcb5cf753c8c47b7b",
+          "retrieved_at": "2026-12-15T11:06:11+00:00",
+          "sha256": "546daf797396ae53294b3f3f9a43cd2b723eac887fe47b23aa17eb73abb918b5",
+          "local_path": "data/smoke_test/corpus/documents/mkdocs_config/1.4.0.md"
+        },
+        {
+          "version_label": "1.5.1",
+          "valid_from": "2023-07-27T22:44:51Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/mkdocs/mkdocs/1.5.1/docs/user-guide/configuration.md",
+          "html_url": "https://github.com/mkdocs/mkdocs/blob/1.5.1/docs/user-guide/configuration.md",
+          "commit_sha": "2865b0fcc4dd9b636963a8fd7e306725e1ac8ab2",
+          "retrieved_at": "2026-12-15T11:06:14+00:00",
+          "sha256": "0a38b2fb2a43e6bfc91b89cb88e2bbe88630835631a9ea283b6bc1c5d50b0e2a",
+          "local_path": "data/smoke_test/corpus/documents/mkdocs_config/1.5.1.md"
+        },
+        {
+          "version_label": "1.6.1",
+          "valid_from": "2024-08-30T12:23:09Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/mkdocs/mkdocs/1.6.1/docs/user-guide/configuration.md",
+          "html_url": "https://github.com/mkdocs/mkdocs/blob/1.6.1/docs/user-guide/configuration.md",
+          "commit_sha": "bb7e8b62185b11d9f59bb7f50b13c15134f62f8a",
+          "retrieved_at": "2026-12-15T11:06:16+00:00",
+          "sha256": "992c8dde7261d933624dc3d0d4b99ac33c5e0d56353ff690b54bd52d9fe3d351",
+          "local_path": "data/smoke_test/corpus/documents/mkdocs_config/1.6.1.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "vite_server_options",
+      "canonical_uri": "https://github.com/vitejs/vite/blob/main/docs/config/server-options.md",
+      "repository": "vitejs/vite",
+      "title": "Vite Server Options",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2019-present, VoidZero Inc. and Vite contributors (vitejs/vite)",
+      "versions": [
+        {
+          "version_label": "v8.0.0",
+          "valid_from": "2026-03-12T13:57:45Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/vitejs/vite/v8.0.0/docs/config/server-options.md",
+          "html_url": "https://github.com/vitejs/vite/blob/v8.0.0/docs/config/server-options.md",
+          "commit_sha": "b565af6f1123a62b3058253b2147574b8515e89f",
+          "retrieved_at": "2026-12-15T11:06:18+00:00",
+          "sha256": "c0251948ff66436e4f5a97f467bd4b895106f7c09569a05ef4492f8334573243",
+          "local_path": "data/smoke_test/corpus/documents/vite_server_options/v8.0.0.md"
+        },
+        {
+          "version_label": "v8.0.15",
+          "valid_from": "2026-06-01T04:14:37Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/vitejs/vite/v8.0.15/docs/config/server-options.md",
+          "html_url": "https://github.com/vitejs/vite/blob/v8.0.15/docs/config/server-options.md",
+          "commit_sha": "8d1b0195fd186d0b3297d7cd17acff6c96797420",
+          "retrieved_at": "2026-12-15T11:06:20+00:00",
+          "sha256": "888390d8bb02a3359f50edb94bfffc9adceeb78fa1de712d701a1327a7f7d23d",
+          "local_path": "data/smoke_test/corpus/documents/vite_server_options/v8.0.15.md"
+        },
+        {
+          "version_label": "v8.2.4",
+          "valid_from": "2026-10-06T04:42:58Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/vitejs/vite/v8.2.4/docs/config/server-options.md",
+          "html_url": "https://github.com/vitejs/vite/blob/v8.2.4/docs/config/server-options.md",
+          "commit_sha": "eb3137d38934b557a410c85e54f10682a944440b",
+          "retrieved_at": "2026-12-15T11:06:22+00:00",
+          "sha256": "80ca75980593050838229aa243a7d04698f21235b920a953d08267fcbbfd256c",
+          "local_path": "data/smoke_test/corpus/documents/vite_server_options/v8.2.4.md"
+        },
+        {
+          "version_label": "v8.4.3",
+          "valid_from": "2026-12-14T09:20:44Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/vitejs/vite/v8.4.3/docs/config/server-options.md",
+          "html_url": "https://github.com/vitejs/vite/blob/v8.4.3/docs/config/server-options.md",
+          "commit_sha": "412beba8e32b3815dc34e9c8c02443d390774ab0",
+          "retrieved_at": "2026-12-15T11:06:24+00:00",
+          "sha256": "99570a87fbbcf650dfd14b64c6a73500032fae65c3bea9a3412785f769152a94",
+          "local_path": "data/smoke_test/corpus/documents/vite_server_options/v8.4.3.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "sqlmodel_create_db",
+      "canonical_uri": "https://github.com/tiangolo/sqlmodel/blob/main/docs/tutorial/create-db-and-table.md",
+      "repository": "tiangolo/sqlmodel",
+      "title": "SQLModel Create Database and Table",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2021 Sebastián Ramírez (tiangolo/sqlmodel)",
+      "versions": [
+        {
+          "version_label": "0.0.2",
+          "valid_from": "2021-08-24T18:27:58Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/tiangolo/sqlmodel/0.0.2/docs/tutorial/create-db-and-table.md",
+          "html_url": "https://github.com/fastapi/sqlmodel/blob/0.0.2/docs/tutorial/create-db-and-table.md",
+          "commit_sha": "194e6aefca48933c2980712c8ec0a2799dd5ed9b",
+          "retrieved_at": "2026-12-15T11:06:28+00:00",
+          "sha256": "5867583577f3027a3d46cd3128008eb5bd5c25891a5326b622de246dd52867ee",
+          "local_path": "data/smoke_test/corpus/documents/sqlmodel_create_db/0.0.2.md"
+        },
+        {
+          "version_label": "0.0.18",
+          "valid_from": "2024-04-30T06:30:05Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/tiangolo/sqlmodel/0.0.18/docs/tutorial/create-db-and-table.md",
+          "html_url": "https://github.com/fastapi/sqlmodel/blob/0.0.18/docs/tutorial/create-db-and-table.md",
+          "commit_sha": "c13b71056e10dc183f6837acb3204fb179cc4b24",
+          "retrieved_at": "2026-12-15T11:06:31+00:00",
+          "sha256": "773c86d5f86e8d94e75cd533f81064eb9b74d3699900fbb8443217b2ae2876cb",
+          "local_path": "data/smoke_test/corpus/documents/sqlmodel_create_db/0.0.18.md"
+        },
+        {
+          "version_label": "0.0.34",
+          "valid_from": "2026-02-16T19:06:18Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/tiangolo/sqlmodel/0.0.34/docs/tutorial/create-db-and-table.md",
+          "html_url": "https://github.com/fastapi/sqlmodel/blob/0.0.34/docs/tutorial/create-db-and-table.md",
+          "commit_sha": "3366c91dbe290812414027586f4c6c680ebd834a",
+          "retrieved_at": "2026-12-15T11:06:34+00:00",
+          "sha256": "12a6b0e310c018d745225580127be69831fd97ed9129bd1c54e753a5945cb6d0",
+          "local_path": "data/smoke_test/corpus/documents/sqlmodel_create_db/0.0.34.md"
+        },
+        {
+          "version_label": "0.0.50",
+          "valid_from": "2026-11-13T17:00:26Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/tiangolo/sqlmodel/0.0.50/docs/tutorial/create-db-and-table.md",
+          "html_url": "https://github.com/fastapi/sqlmodel/blob/0.0.50/docs/tutorial/create-db-and-table.md",
+          "commit_sha": "273cb2e40e15628ef3d576679ff7289176c16265",
+          "retrieved_at": "2026-12-15T11:06:38+00:00",
+          "sha256": "14515c06bb257e4ea52a701cfc26473da6569adcee53c12179ad0ebf3ccfefb5",
+          "local_path": "data/smoke_test/corpus/documents/sqlmodel_create_db/0.0.50.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "zod_readme",
+      "canonical_uri": "https://github.com/colinhacks/zod/blob/main/README.md",
+      "repository": "colinhacks/zod",
+      "title": "Zod Documentation README",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2020 Colin McDonnell (colinhacks/zod)",
+      "versions": [
+        {
+          "version_label": "v3.25.32",
+          "valid_from": "2025-05-28T01:21:45Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/colinhacks/zod/v3.25.32/README.md",
+          "html_url": "https://github.com/colinhacks/zod/blob/v3.25.32/README.md",
+          "commit_sha": "d78c128b7aedb01a6e028f4dfbc46b3572c867aa",
+          "retrieved_at": "2026-12-15T11:06:41+00:00",
+          "sha256": "6236e62f5a41e2fe0d2c05121c22a527d498521c7311105fe5e1bfb209d705ca",
+          "local_path": "data/smoke_test/corpus/documents/zod_readme/v3.25.32.md"
+        },
+        {
+          "version_label": "v3.25.65",
+          "valid_from": "2025-06-16T18:04:54Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/colinhacks/zod/v3.25.65/README.md",
+          "html_url": "https://github.com/colinhacks/zod/blob/v3.25.65/README.md",
+          "commit_sha": "8c74035ee6bcf27ab4b4398708b379713cc3eeee",
+          "retrieved_at": "2026-12-15T11:06:43+00:00",
+          "sha256": "3c32b3cb7c3fc45d6a7ace8050bc9e7570fb28999f40bbe9516eafea23bffdcd",
+          "local_path": "data/smoke_test/corpus/documents/zod_readme/v3.25.65.md"
+        },
+        {
+          "version_label": "v4.1.5",
+          "valid_from": "2025-08-28T18:37:41Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/colinhacks/zod/v4.1.5/README.md",
+          "html_url": "https://github.com/colinhacks/zod/blob/v4.1.5/README.md",
+          "commit_sha": "780cf57167cbf3902efab68f19fa21ca09cb9dd6",
+          "retrieved_at": "2026-12-15T11:06:45+00:00",
+          "sha256": "d8585c25da08ef76005ca02546b1bd396d15f230fd333323e040846aaba744e8",
+          "local_path": "data/smoke_test/corpus/documents/zod_readme/v4.1.5.md"
+        },
+        {
+          "version_label": "v4.6.7",
+          "valid_from": "2026-10-12T16:30:32Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/colinhacks/zod/v4.6.7/README.md",
+          "html_url": "https://github.com/colinhacks/zod/blob/v4.6.7/README.md",
+          "commit_sha": "b500a2ee95134f81d74da7911d7378dd2853d042",
+          "retrieved_at": "2026-12-15T11:06:47+00:00",
+          "sha256": "b5651740a66d68e8c55c4fdea2df8b00448f99a0433008fef99a54f859024039",
+          "local_path": "data/smoke_test/corpus/documents/zod_readme/v4.6.7.md"
+        }
+      ]
+    },
+    {
+      "doc_id": "transformers_pipelines",
+      "canonical_uri": "https://github.com/huggingface/transformers/blob/main/docs/source/en/main_classes/pipelines.md",
+      "repository": "huggingface/transformers",
+      "title": "Transformers Pipelines",
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2018- The Hugging Face team (huggingface/transformers)",
+      "versions": [
+        {
+          "version_label": "v4.55.3",
+          "valid_from": "2025-08-21T09:45:11Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/huggingface/transformers/v4.55.3/docs/source/en/main_classes/pipelines.md",
+          "html_url": "https://github.com/huggingface/transformers/blob/v4.55.3/docs/source/en/main_classes/pipelines.md",
+          "commit_sha": "170b2708cb1977690a87753bbe55280974388513",
+          "retrieved_at": "2026-12-15T11:06:49+00:00",
+          "sha256": "315ad6a184ecb66c621d7a75b81f2b6dced60df0c000b71c76c6b0fa769a6c84",
+          "local_path": "data/smoke_test/corpus/documents/transformers_pipelines/v4.55.3.md"
+        },
+        {
+          "version_label": "v5.10.2",
+          "valid_from": "2026-06-04T18:43:06Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/huggingface/transformers/v5.10.2/docs/source/en/main_classes/pipelines.md",
+          "html_url": "https://github.com/huggingface/transformers/blob/v5.10.2/docs/source/en/main_classes/pipelines.md",
+          "commit_sha": "0dad7b822255a0ae261ec45ae937371e859ffd1a",
+          "retrieved_at": "2026-12-15T11:06:51+00:00",
+          "sha256": "2f1fcb4e9ef0903089a6e2b9d09f67664510b2fa8905d63e16d3adee062981c8",
+          "local_path": "data/smoke_test/corpus/documents/transformers_pipelines/v5.10.2.md"
+        },
+        {
+          "version_label": "v5.27.1",
+          "valid_from": "2026-12-11T15:38:15Z",
+          "timestamp_source": "github_release_published_at",
+          "source_url": "https://raw.githubusercontent.com/huggingface/transformers/v5.27.1/docs/source/en/main_classes/pipelines.md",
+          "html_url": "https://github.com/huggingface/transformers/blob/v5.27.1/docs/source/en/main_classes/pipelines.md",
+          "commit_sha": "7c10499824af65dad91c0f7e0122ab6282d5994c",
+          "retrieved_at": "2026-12-15T11:06:53+00:00",
+          "sha256": "6ddd06b3d55fd745fa46c04b6c13956dc5ff2cf228423fe7bcf445eb5ef9e959",
+          "local_path": "data/smoke_test/corpus/documents/transformers_pipelines/v5.27.1.md"
+        }
+      ]
+    }
+  ]
+}

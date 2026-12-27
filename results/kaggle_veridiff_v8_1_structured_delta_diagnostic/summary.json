@@ -1,0 +1,34 @@
+{
+  "run_id": "kaggle_veridiff_v8_1_structured_delta_diagnostic",
+  "status": "exploratory_same_draft_questions_not_held_out",
+  "question_count": 10,
+  "repository_count": 9,
+  "model": "Qwen/Qwen3-4B",
+  "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "max_new_tokens": 384,
+  "do_sample": false,
+  "paired_evidence": "identical cached V7 retrieved top-five packet per question",
+  "audit_corrections": [
+    "q03_httpx_quickstart_change",
+    "q14_ruff_linter_historical"
+  ],
+  "mean_baseline_token_f1": 0.4109680195001979,
+  "mean_structured_token_f1": 0.2831214601927981,
+  "mean_paired_token_f1_delta": -0.1278465593073998,
+  "repository_cluster_bootstrap_95pct_ci": [
+    -0.23132012322494605,
+    -0.03274089975935493
+  ],
+  "strict_schema_valid_rate": 0.9,
+  "effective_version_accuracy": 0.9,
+  "both_states_cited_rate": 0.9,
+  "snapshots_hash_verified": 37,
+  "source_quotes_checked": 41,
+  "limitations": [
+    "Same ten implicit-change draft questions as V7; exploratory only.",
+    "No prompt tuning or model selection was performed on these questions.",
+    "No V7 retrieval or adjudication was rerun; both formats share cached retrieved evidence.",
+    "Token F1 is lexical overlap, not semantic correctness.",
+    "No repository-disjoint held-out evaluation or generalization claim."
+  ]
+}
