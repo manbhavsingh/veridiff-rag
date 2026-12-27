@@ -162,8 +162,12 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set.")
-    model = os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    requested = os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    candidates_models = [requested]
+    for fallback in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-3-flash-preview", "gemini-3-pro-preview"):
+        if fallback not in candidates_models:
+            candidates_models.append(fallback)
+
     payload = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -173,23 +177,43 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
             "responseMimeType": "application/json",
         },
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    encoded = json.dumps(payload).encode("utf-8")
+
+    last_err: Exception | None = None
+    data: dict[str, Any] | None = None
+    used_model = requested
+    for model in candidates_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=encoded,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                used_model = model
+                break
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            if exc.code in (404, 400):
+                continue
+            raise
+
+    if data is None:
+        if last_err is not None:
+            raise last_err
+        raise RuntimeError("No compatible Gemini model responded.")
+
     candidates = data.get("candidates") or []
     if not candidates:
         raise RuntimeError("Gemini returned no candidates.")
     parts = candidates[0].get("content", {}).get("parts", [])
     text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-    # Strip accidental markdown fences if any
     text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\s*```\s*$", "", text)
-    return text, model
+    return text, used_model
 
 
 @app.get("/", response_class=HTMLResponse)
