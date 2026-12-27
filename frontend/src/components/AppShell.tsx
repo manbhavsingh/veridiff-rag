@@ -12,7 +12,9 @@ import {
   Github,
   Home,
   Menu,
+  Moon,
   SearchCheck,
+  Sun,
   X,
 } from "lucide-react";
 import { api, type HealthResponse } from "@/lib/api";
@@ -30,6 +32,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const saved =
+      typeof window !== "undefined" ? localStorage.getItem("vd_theme") : null;
+    const initial = saved === "light" ? "light" : "dark";
+    setTheme(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("vd_theme", next);
+    } catch {}
+  }
 
   useEffect(() => {
     let active = true;
@@ -50,17 +70,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col dot-grid">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 h-16 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-xl">
+      <header
+        className="sticky top-0 z-40 h-16 border-b border-[var(--border)] backdrop-blur-xl"
+        style={{ background: "var(--header-bg)" }}
+      >
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 min-w-0">
             <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-8 h-8 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] grid place-items-center group-hover:border-sky-400/50 transition">
+              <div className="w-8 h-8 rounded-lg border border-[var(--border-strong)] bg-gradient-to-br from-sky-500/20 via-[var(--surface-2)] to-emerald-500/20 grid place-items-center group-hover:border-sky-400/60 transition">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M4 7h16M4 12h9M4 17h12"
-                    stroke="#f4f6fb"
+                    stroke="currentColor"
                     strokeWidth="2.2"
                     strokeLinecap="round"
+                    className="text-white"
                   />
                   <circle cx="18.5" cy="12" r="2.8" fill="#10b981" />
                 </svg>
@@ -80,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={href}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                       active
-                        ? "bg-[var(--surface-2)] text-white border border-[var(--border-strong)]"
+                        ? "bg-[var(--surface-2)] text-white border border-[var(--border-strong)] shadow-sm"
                         : "text-[var(--muted)] hover:text-white hover:bg-[var(--surface)] border border-transparent"
                     }`}
                   >
@@ -92,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {health ? (
               <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
                 <Activity className="w-3 h-3" />
@@ -104,6 +128,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Connecting API
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-white hover:border-[var(--border-strong)] transition cursor-pointer"
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label="Toggle color theme"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-sky-600" />}
+            </button>
 
             <a
               href="https://github.com/manbhavsingh/veridiff-rag"

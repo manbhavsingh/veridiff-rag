@@ -142,9 +142,10 @@ export default function HomePage() {
   return (
     <div className="space-y-20">
       {/* 1. Product Hero — Story First, Not Numbers First */}
-      <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#121622] via-[#0d1017] to-[#090b10] p-8 sm:p-12 lg:p-14">
-        <div className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl" />
+      <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] hero-surface p-8 sm:p-12 lg:p-14">
+        <div className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-violet-500/10 blur-3xl" />
 
         <div className="relative grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 space-y-6">
@@ -155,7 +156,7 @@ export default function HomePage() {
 
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
               Answers grounded in the{" "}
-              <span className="bg-gradient-to-r from-sky-400 via-emerald-300 to-violet-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-sky-500 via-emerald-500 to-violet-500 bg-clip-text text-transparent">
                 exact version you asked about.
               </span>
             </h1>
@@ -169,7 +170,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/ask"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-sm font-semibold hover:bg-slate-200 transition"
+                className="btn-brand inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition"
               >
                 Try Ask &amp; Verify
                 <ArrowRight className="w-4 h-4" />
@@ -369,7 +370,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. Calm Evidence Footer CTA (Numbers Live in Benchmarks Lab) */}
-      <section className="card p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-r from-[#111520] to-[#0f131b]">
+      <section className="card cta-surface p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="text-xs mono uppercase tracking-wider text-[var(--muted)]">Reproducible Evaluation</div>
           <h3 className="text-xl font-bold text-white">
@@ -383,7 +384,7 @@ export default function HomePage() {
         </div>
         <Link
           href="/benchmarks"
-          className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-sm font-semibold hover:bg-slate-200 transition"
+          className="btn-brand shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition"
         >
           View Benchmarks Lab
           <ArrowRight className="w-4 h-4" />
