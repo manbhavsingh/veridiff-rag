@@ -26,3 +26,5 @@ data/smoke_test/corpus/snapshots/
 
 # Local auth / agent tool state
 .permanent/
+.vercel
+.env*

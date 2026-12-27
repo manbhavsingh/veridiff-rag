@@ -141,22 +141,23 @@ def test_external_pilot_annotation_status():
             f"Expected annotation status reviewed for {q['query_id']}, got: {status}"
 
 
-def test_v9_notebook_exists():
-    """V9 structured diagnostic notebook must exist at canonical location."""
-    # Canonical location: notebooks/kaggle/ (production-ready for Kaggle)
-    notebook_path = Path(__file__).resolve().parents[1] / "notebooks" / "kaggle" / "veridiff-rag-v9-structured-diagnostic.ipynb"
-    assert notebook_path.is_file(), f"V9 notebook not found: {notebook_path}"
-
-    # Also verify not in root notebooks/ (older draft)
-    draft_path = Path(__file__).resolve().parents[1] / "notebooks" / "veridiff-rag-v9-structured-diagnostic.ipynb"
-    assert not draft_path.is_file(), f"V9 notebook also exists at non-canonical path: {draft_path}"
+CANONICAL_DEV_NOTEBOOK = (
+    Path(__file__).resolve().parents[1]
+    / "notebooks"
+    / "veridiff_rag_v10_end_to_end.ipynb"
+)
 
 
-def test_v9_notebook_valid_json():
-    """V9 notebook must be valid JSON."""
-    notebook_path = Path(__file__).resolve().parents[1] / "notebooks" / "kaggle" / "veridiff-rag-v9-structured-diagnostic.ipynb"
+def test_v10_notebook_exists():
+    """Canonical V10 end-to-end development notebook must exist."""
+    assert CANONICAL_DEV_NOTEBOOK.is_file(), (
+        f"Canonical V10 notebook not found: {CANONICAL_DEV_NOTEBOOK}"
+    )
 
-    with open(notebook_path, "r", encoding="utf-8") as f:
+
+def test_v10_notebook_valid_json():
+    """Canonical V10 notebook must be valid nbformat v4 JSON with required metadata."""
+    with open(CANONICAL_DEV_NOTEBOOK, "r", encoding="utf-8") as f:
         nb = json.load(f)
 
     assert "cells" in nb
@@ -164,29 +165,21 @@ def test_v9_notebook_valid_json():
     assert nb["nbformat"] == 4
     assert len(nb["cells"]) >= 10, "Notebook should have at least 10 cells"
 
-    # Check for key sections
     cell_sources = ["".join(c.get("source", [])) for c in nb["cells"]]
 
-    assert any(
-        "veridiff-rag-v9" in s.lower()
-        or "veridiff-rag v9" in s.lower()
-        for s in cell_sources
-    ), "Missing V9 identifier"
+    assert any("veridiff_v10" in s.lower() for s in cell_sources), "Missing V10 identifier"
     assert any("development" in s.lower() for s in cell_sources), "Missing development split guard"
     assert any("held_out" in s.lower() for s in cell_sources), "Missing held-out exclusion"
     assert any("Qwen/Qwen3-4B" in s for s in cell_sources), "Missing Qwen model reference"
 
 
-def test_v9_notebook_safety_guards():
-    """V9 notebook must have explicit safety guards for held-out data."""
-    notebook_path = Path(__file__).resolve().parents[1] / "notebooks" / "kaggle" / "veridiff-rag-v9-structured-diagnostic.ipynb"
-
-    with open(notebook_path, "r", encoding="utf-8") as f:
+def test_v10_notebook_safety_guards():
+    """Canonical V10 notebook must have explicit safety guards for held-out data."""
+    with open(CANONICAL_DEV_NOTEBOOK, "r", encoding="utf-8") as f:
         nb = json.load(f)
 
     cell_sources = "".join("".join(c.get("source", [])) for c in nb["cells"])
 
-    # Must explicitly exclude held-out repos
-    assert "celery/celery" in cell_sources or "celery" in cell_sources.lower(), "Missing Celery held-out exclusion"
+    assert "celery" in cell_sources.lower(), "Missing Celery held-out exclusion"
     assert "pytest" in cell_sources.lower(), "Missing pytest held-out exclusion"
     assert "numpy" in cell_sources.lower(), "Missing NumPy held-out exclusion"
