@@ -33,7 +33,7 @@ from experiments.smoke_test.dataset import DatasetBundle
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MANIFEST_PATH = REPO_ROOT / "data" / "external_pilot" / "manifest.json"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
 
 app = FastAPI(
     title="VeriDiff-RAG API",
@@ -173,8 +173,9 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
             "temperature": 0.0,
-            "maxOutputTokens": 512,
+            "maxOutputTokens": 2048,
             "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingBudget": 0},
         },
     }
     encoded = json.dumps(payload).encode("utf-8")
