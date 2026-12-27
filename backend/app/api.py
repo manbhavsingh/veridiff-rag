@@ -150,9 +150,10 @@ def _build_v12_prompt(question: str, category: str, evidence_text: str) -> tuple
     system = (
         "You are a precise documentation QA assistant. Answer ONLY from the supplied "
         "versioned evidence. Read the entire relevant section carefully, including "
-        "deprecation notes and exact code arguments. Preserve version label prefixes "
-        "(e.g., 'v2.0.0'). Output a single valid JSON object with exactly these keys: "
-        "change, before, after, effective_version, evidence_ids. No markdown, no extra text."
+        "deprecation notes and exact code arguments. Copy effective_version character-for-character "
+        "from the cited evidence header (never add or remove a leading 'v'). Output a single valid "
+        "JSON object with exactly these keys: change, before, after, effective_version, evidence_ids. "
+        "No markdown, no extra text."
     )
     user = f"{rule}\nExample format (illustrative only): {ex}\n\nQUESTION: {question}\n\nEVIDENCE:\n{evidence_text}\n\nJSON:"
     return system, user
