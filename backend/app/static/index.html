@@ -214,26 +214,41 @@ function loadSample(key) {
   runQuery();
 }
 
-async function init() {
-  const [hRes, dRes] = await Promise.all([fetch("/api/health"), fetch("/api/documents")]);
-  const h = await hRes.json();
-  const d = await dRes.json();
-  const st = h.index_stats || {};
-  const llmBadge = h.llm_enabled
-    ? `<span class="badge ok">Gemini Ready (${esc(h.llm_model)})</span>`
-    : `<span class="badge warn">Evidence-Only Mode (set GEMINI_API_KEY)</span>`;
-  document.getElementById("statsBadges").innerHTML = `
-    <span class="badge">${st.documents || 0} docs · ${st.versions || 0} versions</span>
-    <span class="badge">${st.chunks || 0} chunks · ${st.deltas || 0} deltas</span>
-    ${llmBadge}
-  `;
-  const qDoc = document.getElementById("qDoc");
-  const dDoc = document.getElementById("diffDoc");
-  d.documents.forEach(doc => {
-    const label = `${doc.project} (${doc.split}) — ${doc.versions.map(v => v.version_label).join(", ")}`;
-    qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-    dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-  });
+async function init(retry = 0) {
+  try {
+    const hRes = await fetch("/api/health");
+    if (!hRes.ok) throw new Error(`health HTTP ${hRes.status}`);
+    const h = await hRes.json();
+    const dRes = await fetch("/api/documents");
+    if (!dRes.ok) throw new Error(`documents HTTP ${dRes.status}`);
+    const d = await dRes.json();
+
+    const st = h.index_stats || {};
+    const llmBadge = h.llm_enabled
+      ? `<span class="badge ok">Gemini Ready (${esc(h.llm_model)})</span>`
+      : `<span class="badge warn">Evidence-Only Mode (set GEMINI_API_KEY)</span>`;
+    document.getElementById("statsBadges").innerHTML = `
+      <span class="badge">${st.documents || 0} docs · ${st.versions || 0} versions</span>
+      <span class="badge">${st.chunks || 0} chunks · ${st.deltas || 0} deltas</span>
+      ${llmBadge}
+    `;
+    const qDoc = document.getElementById("qDoc");
+    const dDoc = document.getElementById("diffDoc");
+    qDoc.innerHTML = `<option value="">All 6 indexed repos</option>`;
+    dDoc.innerHTML = "";
+    (d.documents || []).forEach(doc => {
+      const label = `${doc.project} (${doc.split}) — ${doc.versions.map(v => v.version_label).join(", ")}`;
+      qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+      dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+    });
+  } catch (err) {
+    if (retry < 2) {
+      document.getElementById("statsBadges").innerHTML = `<span class="badge warn">Warming up backend… (retry ${retry + 1})</span>`;
+      setTimeout(() => init(retry + 1), 1500);
+    } else {
+      document.getElementById("statsBadges").innerHTML = `<span class="badge" style="color:var(--red)">API error: ${esc(err.message)}</span>`;
+    }
+  }
 }
 
 async function runQuery() {

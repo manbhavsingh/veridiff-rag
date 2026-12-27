@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -52,6 +53,7 @@ def _utc(ts: str) -> str:
 class _RuntimeState:
     def __init__(self) -> None:
         self.ready = False
+        self._lock = threading.Lock()
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="veridiff_web_"))
         self.db_path = self.tmp_dir / "veridiff_pilot.sqlite"
         self.manifest: dict[str, Any] = {}
@@ -65,6 +67,12 @@ class _RuntimeState:
     def ensure_loaded(self) -> None:
         if self.ready:
             return
+        with self._lock:
+            if self.ready:
+                return
+            self._load_locked()
+
+    def _load_locked(self) -> None:
         if not MANIFEST_PATH.is_file():
             raise RuntimeError(f"Corpus manifest not found at {MANIFEST_PATH}")
         raw_manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -150,13 +158,47 @@ def _build_v12_prompt(question: str, category: str, evidence_text: str) -> tuple
     system = (
         "You are a precise documentation QA assistant. Answer ONLY from the supplied "
         "versioned evidence. Read the entire relevant section carefully, including "
-        "deprecation notes and exact code arguments. Copy effective_version character-for-character "
-        "from the cited evidence header (never add or remove a leading 'v'). Output a single valid "
-        "JSON object with exactly these keys: change, before, after, effective_version, evidence_ids. "
-        "No markdown, no extra text."
+        "deprecation notes and exact code arguments. Set effective_version to ONLY the "
+        "bare version tag from the cited evidence header (e.g., '5.2' or 'v2.0.0'); never "
+        "include the word 'Version'. Output a single valid JSON object with exactly these "
+        "keys: change, before, after, effective_version, evidence_ids. No markdown, no extra text."
     )
     user = f"{rule}\nExample format (illustrative only): {ex}\n\nQUESTION: {question}\n\nEVIDENCE:\n{evidence_text}\n\nJSON:"
     return system, user
+
+
+def _norm_ver_tag(label: str) -> str:
+    s = str(label or "").strip().casefold()
+    s = re.sub(r"^(?:version|ver)\s+", "", s).strip()
+    return s.lstrip("v")
+
+
+def _canonicalize_effective_version(raw_output: str, transitions: list[EvidenceTransition]) -> str:
+    """Normalize harmless 'Version 5.2' / 'v5.2' formatting to the exact cited label.
+
+    Only rewrites when the stripped version matches an actual cited evidence item's
+    `to_version_label` — never accepts or invents an unsupported version.
+    """
+    try:
+        obj = json.loads(raw_output)
+    except json.JSONDecodeError:
+        return raw_output
+    if not isinstance(obj, dict):
+        return raw_output
+    ver = obj.get("effective_version")
+    eids = obj.get("evidence_ids")
+    if not isinstance(ver, str) or not isinstance(eids, list):
+        return raw_output
+    by_id = {t.evidence_id: t.to_version_label for t in transitions}
+    cited_labels = [by_id[i] for i in eids if isinstance(i, str) and i in by_id]
+    if ver in cited_labels:
+        return raw_output
+    norm_pred = _norm_ver_tag(ver)
+    matches = [lbl for lbl in cited_labels if _norm_ver_tag(lbl) == norm_pred]
+    if matches:
+        obj["effective_version"] = matches[0]
+        return json.dumps(obj, ensure_ascii=False)
+    return raw_output
 
 
 def _call_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
@@ -392,6 +434,7 @@ def query_veridiff(req: QueryRequest) -> dict[str, Any]:
             try:
                 raw_output, llm_model = _call_gemini(sys_prompt, user_prompt)
                 llm_ms = round((time.perf_counter() - t_llm) * 1000.0, 1)
+                raw_output = _canonicalize_effective_version(raw_output, transitions)
                 validation = validate_prompt_output_detailed(raw_output, transitions, category=req.category)
                 if validation["valid"]:
                     answer_obj = validation["value"]
