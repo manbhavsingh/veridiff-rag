@@ -1,175 +1,256 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
+  Clock,
   Code2,
   Database,
   FilePlus2,
   GitBranch,
   GitCompareArrows,
   Layers,
+  Scale,
   SearchCheck,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { api, type HealthResponse } from "@/lib/api";
 
-const PIPELINE = [
+const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Structure-Aware Parse",
-    desc: "Splits Markdown & reST documents into exact heading paths while ignoring headings inside fenced code blocks.",
+    title: "Structure-Aware Parsing",
+    plain: "Documents are split by headings — never blindly chopped every 500 tokens — keeping breadcrumb paths and exact character offsets intact.",
+    tech: "Markdown & reST heading parser · ignores code-fence comments",
     icon: Layers,
-    color: "text-sky-400 bg-sky-500/10 border-sky-500/25",
+    accent: "text-sky-400 bg-sky-500/10 border-sky-500/25",
   },
   {
     step: "02",
-    title: "Deterministic Diff",
-    desc: "Computes Myers line diffs aligned by section with exact Python [start, end) character offsets.",
+    title: "Fingerprint & Structural Diff",
+    plain: "Each new version is hashed with SHA-256 to avoid duplicates, then compared section-by-section line-by-line against the prior version.",
+    tech: "Myers diff · ADDED / REMOVED / MODIFIED delta units",
     icon: GitBranch,
-    color: "text-violet-400 bg-violet-500/10 border-violet-500/25",
+    accent: "text-violet-400 bg-violet-500/10 border-violet-500/25",
   },
   {
     step: "03",
-    title: "Bitemporal SQLite/FTS5",
-    desc: "Stores immutable snapshots, half-open [valid_from, valid_to) intervals, and materialized delta units.",
+    title: "Bitemporal SQLite Storage",
+    plain: "Old versions are never overwritten. Every snapshot keeps two separate clocks: when a fact was true in the world, and when our DB learned it.",
+    tech: "Half-open [valid_from, valid_to) & [recorded_from, recorded_to)",
     icon: Database,
-    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+    accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
   },
   {
     step: "04",
-    title: "Grounded Verification",
-    desc: "Enforces PRESENT / VERIFIED_ABSENT / UNKNOWN states and strict JSON schema + citation checks.",
+    title: "Dual-Path Retrieval + RRF",
+    plain: "Current and historical questions search active sections only. Change questions search both sections and pre-computed diffs, blended fairly by rank.",
+    tech: "SQLite FTS5 BM25 · Reciprocal Rank Fusion (1 / (60 + rank))",
+    icon: SearchCheck,
+    accent: "text-cyan-400 bg-cyan-500/10 border-cyan-500/25",
+  },
+  {
+    step: "05",
+    title: "Evidence Reconstruction",
+    plain: "Before calling any AI, each side of a change is explicitly labeled as found, proven absent across the full snapshot, or unknown.",
+    tech: "PRESENT · VERIFIED_ABSENT · UNKNOWN with source provenance",
+    icon: ShieldAlert,
+    accent: "text-amber-400 bg-amber-500/10 border-amber-500/25",
+  },
+  {
+    step: "06",
+    title: "Structured Answer Generation",
+    plain: "An LLM reads only the time-verified evidence and responds in a tight, predictable 5-key JSON structure instead of a rambling paragraph.",
+    tech: "{ change, before, after, effective_version, evidence_ids }",
+    icon: Sparkles,
+    accent: "text-pink-400 bg-pink-500/10 border-pink-500/25",
+  },
+  {
+    step: "07",
+    title: "Deterministic Validation",
+    plain: "Python checks every answer before displaying it: valid JSON keys, real cited evidence IDs, and an effective version that matches the cited snippet.",
+    tech: "Strict schema + citation + temporal-version guard",
     icon: ShieldCheck,
-    color: "text-amber-400 bg-amber-500/10 border-amber-500/25",
+    accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
   },
 ];
 
-const DESTINATIONS = [
+const NOVELTY_ITEMS = [
+  {
+    title: "Deterministic-First Indexing",
+    desc: "Parsing, SHA-256 deduplication, structural diffing, and FTS5 indexing never depend on an LLM or GPU. Same input always yields the exact same index and exact character offsets.",
+    icon: Layers,
+  },
+  {
+    title: "Two-Clock Bitemporal Lineage",
+    desc: "Separating valid time (reality) from recorded time (system knowledge) lets you audit why an AI gave a specific answer in the past — even after late updates arrive.",
+    icon: Clock,
+  },
+  {
+    title: "Verified Absence ≠ Missing Search Hit",
+    desc: "Standard RAG treats 'not retrieved' as 'doesn't exist.' VeriDiff checks the entire version snapshot before labeling anything VERIFIED_ABSENT; otherwise it honestly stays UNKNOWN.",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Supersession Before Contradiction",
+    desc: "By resolving same-document version history first, VeriDiff stops old and new releases of the same doc from looking like contradictory facts — keeping temporal changes distinct from disagreements.",
+    icon: Scale,
+  },
+];
+
+const WORKSPACE_PAGES = [
   {
     href: "/ask",
     title: "Ask & Verify Workbench",
-    desc: "Split-pane Q&A with Naive RAG vs. VeriDiff comparison, session history, and clickable citation highlighting.",
+    desc: "Test current, historical, or change questions with session history, citation highlighting, and a live Naive RAG vs. VeriDiff comparison.",
     icon: SearchCheck,
-    badge: "Live Gemini + FTS5",
   },
   {
     href: "/corpus",
     title: "Version Lineage Explorer",
-    desc: "Visual bitemporal timelines and PR-style red/green structural diffs across Django, Flask, SQLAlchemy, Celery, pytest & NumPy.",
+    desc: "Walk through bitemporal timelines and PR-style red/green diffs across real open-source documentation.",
     icon: GitCompareArrows,
-    badge: "6 Repos · 17 Versions",
-  },
-  {
-    href: "/benchmarks",
-    title: "Benchmarks & Ablation Lab",
-    desc: "Interactive charts from real Kaggle Tesla T4 executions: V10→V11→V12 dev ablation and blind held-out evaluation.",
-    icon: BarChart3,
-    badge: "100% Recall@5 Held-Out",
   },
   {
     href: "/ingest",
     title: "Add & Version Documents",
-    desc: "Drag-and-drop Markdown, reST, or TXT files to add brand-new docs or append new versions with instant diffing.",
+    desc: "Upload Markdown, reST, or text files to build your own versioned lineage with instant structural diffing.",
     icon: FilePlus2,
-    badge: "Drag & Drop",
   },
   {
     href: "/sandbox",
-    title: "Structural Diff IDE",
-    desc: "Paste any two document revisions to inspect exact ADDED, REMOVED, and MODIFIED spans and character offsets.",
+    title: "Live Structural Diff IDE",
+    desc: "Paste any two revisions side by side to inspect exact ADDED, REMOVED, and MODIFIED character spans.",
     icon: Code2,
-    badge: "Exact Offsets",
+  },
+  {
+    href: "/benchmarks",
+    title: "Benchmarks & Ablations",
+    desc: "Explore full reproducible evaluation charts, negative ablation results, and per-question error analyses.",
+    icon: BarChart3,
   },
 ];
 
 export default function HomePage() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [demoTab, setDemoTab] = useState<"historical" | "change">("historical");
 
-  useEffect(() => {
-    api.health().then(setHealth).catch(() => {});
-  }, []);
-
-  const st = health?.index_stats;
-
   return (
-    <div className="space-y-12">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#121622] via-[#0e1118] to-[#0a0d12] p-8 sm:p-12">
+    <div className="space-y-20">
+      {/* 1. Product Hero — Story First, Not Numbers First */}
+      <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#121622] via-[#0d1017] to-[#090b10] p-8 sm:p-12 lg:p-14">
         <div className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl" />
 
-        <div className="relative max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs mono">
-            <Sparkles className="w-3.5 h-3.5" />
-            Verified on Kaggle Tesla T4 · 100% Held-Out Retrieval Recall@5
+        <div className="relative grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-2)] text-xs">
+              <GitCompareArrows className="w-3.5 h-3.5 text-emerald-400" />
+              Version-aware retrieval for evolving documentation
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+              Answers grounded in the{" "}
+              <span className="bg-gradient-to-r from-sky-400 via-emerald-300 to-violet-400 bg-clip-text text-transparent">
+                exact version you asked about.
+              </span>
+            </h1>
+
+            <p className="text-base sm:text-lg text-[var(--text-2)] leading-relaxed max-w-2xl">
+              Documentation changes every release, yet ordinary RAG overwrites or blends history
+              together. VeriDiff-RAG preserves every snapshot, computes exact structural diffs,
+              tracks two temporal clocks, and verifies every citation before returning an answer.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/ask"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-sm font-semibold hover:bg-slate-200 transition"
+              >
+                Try Ask &amp; Verify
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href="#workflow"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-white text-sm font-medium hover:bg-[var(--surface-2)] transition"
+              >
+                See How It Works
+              </a>
+            </div>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
-            Stop RAG from answering with{" "}
-            <span className="bg-gradient-to-r from-sky-400 via-emerald-300 to-violet-400 bg-clip-text text-transparent">
-              stale documentation.
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-[var(--text-2)] leading-relaxed max-w-2xl">
-            VeriDiff-RAG is a deterministic-first, bitemporal retrieval engine for evolving docs.
-            It indexes structural diffs, tracks exact version lineage, separates verified absence
-            from unknown gaps, and grounds every answer with strict provenance.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              href="/ask"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-sm font-semibold hover:bg-slate-200 transition"
-            >
-              Launch Ask &amp; Verify
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/benchmarks"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-white text-sm font-medium hover:bg-[var(--surface-2)] transition"
-            >
-              Explore Benchmarks Lab
-            </Link>
-          </div>
-        </div>
-
-        {/* Live Metric Strip */}
-        <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-3 mt-10 pt-8 border-t border-[var(--border)]">
-          <div>
-            <div className="text-2xl font-bold mono text-white">{st?.documents ?? "6"}</div>
-            <div className="text-xs text-[var(--muted)]">Indexed Repositories</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold mono text-white">{st?.versions ?? "17"}</div>
-            <div className="text-xs text-[var(--muted)]">Immutable Versions</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold mono text-white">{st?.chunks ?? "559"}</div>
-            <div className="text-xs text-[var(--muted)]">FTS5 Section Chunks</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold mono text-emerald-400">9/9</div>
-            <div className="text-xs text-[var(--muted)]">Blind Held-Out Semantic VerAcc</div>
+          {/* Minimal Visual Illustration */}
+          <div className="lg:col-span-5">
+            <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg)]/90 overflow-hidden shadow-2xl">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border)] bg-[var(--surface)] text-[11px] mono">
+                <span className="text-[var(--muted)]">flask_quickstart_templates</span>
+                <span className="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                  MODIFIED
+                </span>
+              </div>
+              <div className="p-4 space-y-3 text-xs mono">
+                <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] p-3 space-y-1">
+                  <div className="text-[10px] text-rose-300">BEFORE · v3.0.0 · valid 2023-09-30</div>
+                  <div className="text-rose-100">- render_template(&apos;hello.html&apos;, name=name)</div>
+                </div>
+                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] p-3 space-y-1">
+                  <div className="text-[10px] text-emerald-300">AFTER · v3.1.0 · valid 2024-11-13</div>
+                  <div className="text-emerald-100">+ render_template(&apos;hello.html&apos;, person=name)</div>
+                </div>
+                <div className="flex items-center justify-between pt-1 text-[10px] text-[var(--muted)]">
+                  <span>state: PRESENT → PRESENT</span>
+                  <span className="text-emerald-400">verified citation [e2]</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Interactive "Why Standard RAG Fails" Card */}
+      {/* 2. Complete Workflow Walkthrough */}
+      <section id="workflow" className="space-y-8 scroll-mt-24">
+        <div className="max-w-2xl space-y-2">
+          <div className="text-xs mono uppercase tracking-wider text-sky-400">Architecture &amp; Workflow</div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            How VeriDiff-RAG turns evolving docs into verified answers
+          </h2>
+          <p className="text-sm text-[var(--muted)] leading-relaxed">
+            Every step before the final answer is deterministic, inspectable, and CPU-friendly —
+            so you always know exactly which document version and character span backed a claim.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {WORKFLOW_STEPS.map(({ step, title, plain, tech, icon: Icon, accent }) => (
+            <div key={step} className="card card-hover p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className={`w-10 h-10 rounded-xl border grid place-items-center ${accent}`}>
+                    <Icon className="w-4.5 h-4.5" />
+                  </div>
+                  <span className="text-xs mono font-semibold text-[var(--faint)]">STEP {step}</span>
+                </div>
+                <h3 className="font-semibold text-base text-white">{title}</h3>
+                <p className="text-sm text-[var(--text-2)] leading-relaxed">{plain}</p>
+              </div>
+              <div className="pt-3 border-t border-[var(--border)] text-[11px] mono text-[var(--muted)]">
+                {tech}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Interactive Problem Demo */}
       <section className="card p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white">Why Standard RAG Fails on Evolving Docs</h2>
-            <p className="text-sm text-[var(--muted)]">
-              Compare naive latest-only retrieval against bitemporal VeriDiff-RAG.
-            </p>
+            <div className="text-xs mono uppercase tracking-wider text-amber-400 mb-1">The Problem</div>
+            <h2 className="text-xl font-bold text-white">Why ordinary RAG gets time wrong</h2>
           </div>
           <div className="flex gap-1.5 bg-[var(--bg-elevated)] p-1 rounded-lg border border-[var(--border)]">
             <button
@@ -188,7 +269,7 @@ export default function HomePage() {
                 demoTab === "change" ? "bg-[var(--surface-2)] text-white" : "text-[var(--muted)] hover:text-white"
               }`}
             >
-              Implicit Change Query
+              Change Query
             </button>
           </div>
         </div>
@@ -203,31 +284,25 @@ export default function HomePage() {
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-5 space-y-2.5">
             <div className="flex items-center gap-2 text-rose-300 text-xs font-semibold mono uppercase">
               <XCircle className="w-4 h-4" />
-              Standard Latest-Only RAG
+              Ordinary Latest-Only RAG
             </div>
             <p className="text-sm text-[var(--text-2)] leading-relaxed">
               {demoTab === "historical"
-                ? "Retrieves the latest Django 5.2 snapshot and warns about the 5.1 deprecation — leaking a future rule into a historical 4.2 question."
-                : "Returns only the current Flask 3.1.0 paragraph (`person=name`). The old `name=name` parameter is gone, so the LLM has to guess what changed."}
+                ? "Grabs the latest Django 5.2 page and leaks a 5.1 deprecation warning backwards into a 4.2 question."
+                : "Sees only Flask 3.1.0 (`person=name`). The old `name=name` line is gone, forcing the model to guess what changed."}
             </p>
-            <div className="text-[11px] mono text-rose-300/80">
-              {demoTab === "historical" ? "Temporal leak · Wrong effective_version (5.2 ≠ 4.2)" : "No before-state · Unverified change"}
-            </div>
           </div>
 
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 space-y-2.5">
             <div className="flex items-center gap-2 text-emerald-300 text-xs font-semibold mono uppercase">
               <CheckCircle2 className="w-4 h-4" />
-              VeriDiff-RAG (Bitemporal + Delta RRF)
+              VeriDiff-RAG
             </div>
             <p className="text-sm text-[var(--text-2)] leading-relaxed">
               {demoTab === "historical"
-                ? "Filters strictly to [valid_from, valid_to) covering 2023-04-03, resolves the Django 4.2 alias cleanly, and excludes future 5.2 deprecation notes."
-                : "Fuses chunk + materialized delta hit showing exact BEFORE (`name=name` in 3.0.0) and AFTER (`person=name` in 3.1.0) with strict provenance."}
+                ? "Filters strictly to the [valid_from, valid_to) interval covering 2023-04-03, resolves the Django 4.2 alias, and keeps future rules out."
+                : "Fuses the chunk and materialized delta showing exact BEFORE (`name=name`) and AFTER (`person=name`) with version provenance."}
             </p>
-            <div className="text-[11px] mono text-emerald-300/80">
-              {demoTab === "historical" ? "Exact as-of match · effective_version: 4.2" : "Verified MODIFIED delta · 3.0.0 → 3.1.0"}
-            </div>
           </div>
         </div>
 
@@ -236,54 +311,83 @@ export default function HomePage() {
             href="/ask?compare=1"
             className="text-xs font-medium text-sky-400 hover:text-sky-300 inline-flex items-center gap-1"
           >
-            Try live side-by-side comparison <ArrowRight className="w-3.5 h-3.5" />
+            Run a live side-by-side comparison <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </section>
 
-      {/* Architecture Pipeline */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold text-white">Deterministic-First Pipeline</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {PIPELINE.map(({ step, title, desc, icon: Icon, color }) => (
-            <div key={step} className="card card-hover p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className={`w-9 h-9 rounded-lg border grid place-items-center ${color}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span className="text-xs mono text-[var(--faint)]">{step}</span>
+      {/* 4. Novelty & Research Contributions */}
+      <section className="space-y-8">
+        <div className="max-w-2xl space-y-2">
+          <div className="text-xs mono uppercase tracking-wider text-violet-400">Research Novelty</div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            What makes this different from another RAG wrapper
+          </h2>
+          <p className="text-sm text-[var(--muted)] leading-relaxed">
+            Built around four explicit guarantees that ordinary vector-store pipelines skip.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-4">
+          {NOVELTY_ITEMS.map(({ title, desc, icon: Icon }) => (
+            <div key={title} className="card card-hover p-6 flex gap-4">
+              <div className="w-10 h-10 shrink-0 rounded-xl border border-violet-500/25 bg-violet-500/10 grid place-items-center text-violet-300">
+                <Icon className="w-4.5 h-4.5" />
               </div>
-              <div className="font-semibold text-sm text-white">{title}</div>
-              <p className="text-xs text-[var(--muted)] leading-relaxed">{desc}</p>
+              <div className="space-y-1.5">
+                <h3 className="font-semibold text-base text-white">{title}</h3>
+                <p className="text-sm text-[var(--muted)] leading-relaxed">{desc}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Multi-Page Navigation Hub */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold text-white">Explore the Workspace</h2>
+      {/* 5. Explore the App */}
+      <section className="space-y-6">
+        <div className="space-y-1">
+          <div className="text-xs mono uppercase tracking-wider text-emerald-400">Interactive Workspace</div>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Explore every part of the system</h2>
+        </div>
+
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {DESTINATIONS.map(({ href, title, desc, icon: Icon, badge }) => (
+          {WORKSPACE_PAGES.map(({ href, title, desc, icon: Icon }) => (
             <Link key={href} href={href} className="card card-hover p-5 flex flex-col justify-between gap-4 group">
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] grid place-items-center text-sky-400 group-hover:border-sky-400/40 transition">
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <span className="text-[10px] mono px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--muted)]">
-                    {badge}
-                  </span>
+                <div className="w-9 h-9 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] grid place-items-center text-sky-400 group-hover:border-sky-400/40 transition">
+                  <Icon className="w-4 h-4" />
                 </div>
                 <div className="font-semibold text-white group-hover:text-sky-300 transition">{title}</div>
                 <p className="text-xs text-[var(--muted)] leading-relaxed">{desc}</p>
               </div>
               <div className="text-xs font-medium text-sky-400 inline-flex items-center gap-1">
-                Open page <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
+                Open <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
               </div>
             </Link>
           ))}
         </div>
+      </section>
+
+      {/* 6. Calm Evidence Footer CTA (Numbers Live in Benchmarks Lab) */}
+      <section className="card p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-r from-[#111520] to-[#0f131b]">
+        <div className="space-y-2 max-w-2xl">
+          <div className="text-xs mono uppercase tracking-wider text-[var(--muted)]">Reproducible Evaluation</div>
+          <h3 className="text-xl font-bold text-white">
+            Want to inspect the real experiments, ablations, and failure cases?
+          </h3>
+          <p className="text-sm text-[var(--muted)] leading-relaxed">
+            Every experiment — including the V10→V13 ablations, our rejected negative result, the
+            expanded N=36 benchmark, and the frozen blind held-out split — is archived with full
+            methodology and per-question breakdowns.
+          </p>
+        </div>
+        <Link
+          href="/benchmarks"
+          className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-sm font-semibold hover:bg-slate-200 transition"
+        >
+          View Benchmarks Lab
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </section>
     </div>
   );
