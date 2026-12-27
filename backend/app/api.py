@@ -25,7 +25,8 @@ from experiments.answering.prompts import validate_prompt_output_detailed
 from experiments.answering.reconstruction import (
     EvidenceTransition,
     SnapshotAbsenceVerifier,
-    format_transitions_v13,
+    extract_relevant_window,
+    format_transitions_concise,
     reconstruct_from_chunk_hit,
     reconstruct_from_delta_hit,
 )
@@ -486,7 +487,8 @@ def get_benchmarks() -> dict[str, Any]:
             {"id": "V11 A1", "label": "V11 A1 · Concise", "split": "dev", "token_f1": 0.3559, "json_valid": 7, "strict_valid": 7, "ver_acc": 6, "n": 9, "latency_s": 41.0, "note": "Concise old_text/new_text renderer"},
             {"id": "V11 A2", "label": "V11 A2 · Chat", "split": "dev", "token_f1": 0.4169, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 13.0, "note": "Qwen3 chat template (enable_thinking=False)"},
             {"id": "V11 A3", "label": "V11 A3 · 1-Sent", "split": "dev", "token_f1": 0.4581, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 10.3, "note": "1-sentence rule + abstract JSON example"},
-            {"id": "V12 Dev", "label": "V12 · Full+Alias", "split": "dev", "token_f1": 0.6074, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 9.9, "note": "clip(4500) + temporal alias resolution"},
+            {"id": "V12 Dev", "label": "V12 · Full+Alias", "split": "dev", "token_f1": 0.6074, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 9.8, "note": "Winner: clip(4500) + alias fix (reproduced twice on T4)"},
+            {"id": "V13 Diff", "label": "V13 · Win+Diff", "split": "dev", "token_f1": 0.5217, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 11.4, "note": "Negative result: unified diff hurt Flask/SQLAlchemy (rejected)"},
         ],
         "dev_vs_held_out": {
             "dev": {
@@ -714,8 +716,36 @@ def query_veridiff(req: QueryRequest) -> dict[str, Any]:
             "retrieval_channel": t.retrieval_channel,
         })
 
-    # Build V13 evidence text: query-aware snippet windowing + focused unified diffs
-    ev_text = _clip(format_transitions_v13(transitions, query=req.question, max_chars_per_side=3200), 18_000)
+    # Verified V12 winner (0.6074 dev F1, reproduced twice on T4): use concise renderer
+    # with full sections up to 4500 chars; only engage query-aware windowing on >4500-char overflows.
+    from experiments.answering.reconstruction import StateText
+
+    windowed: list[EvidenceTransition] = []
+    for t in transitions:
+        before = (
+            StateText(t.before.status, extract_relevant_window(t.before.text, req.question, max_chars=4500), t.before.provenance)
+            if t.before.status == "PRESENT" and t.before.text and len(t.before.text) > 4500
+            else t.before
+        )
+        after = (
+            StateText(t.after.status, extract_relevant_window(t.after.text, req.question, max_chars=4500), t.after.provenance)
+            if t.after.status == "PRESENT" and t.after.text and len(t.after.text) > 4500
+            else t.after
+        )
+        windowed.append(
+            EvidenceTransition(
+                evidence_id=t.evidence_id,
+                doc_id=t.doc_id,
+                from_version_label=t.from_version_label,
+                to_version_label=t.to_version_label,
+                change_type=t.change_type,
+                change_description=t.change_description,
+                before=before,
+                after=after,
+                retrieval_channel=t.retrieval_channel,
+            )
+        )
+    ev_text = _clip(format_transitions_concise(windowed), 18_000)
     sys_prompt, user_prompt = _build_v12_prompt(req.question, req.category, ev_text)
 
     retrieval_ms = round((time.perf_counter() - started) * 1000.0, 2)
