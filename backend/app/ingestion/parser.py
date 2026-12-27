@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.models import PageSpan, ParsedDocument
 
-TEXT_EXTENSIONS = {".txt", ".md", ".markdown"}
+TEXT_EXTENSIONS = {".txt", ".md", ".markdown", ".rst"}
 SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | {".pdf"}
 
 

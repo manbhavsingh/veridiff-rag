@@ -2,98 +2,63 @@
 
 **Verifiable Diff-Indexed Bitemporal Retrieval-Augmented Generation**
 
-VeriDiff-RAG is a research prototype for retrieval over evolving documents. It investigates whether deterministic, version-aware indexing can reduce stale-version retrieval and improve citation grounding without expensive LLM-driven indexing.
+VeriDiff-RAG is a reproducible, deterministic-first retrieval and evaluation system for evolving, versioned documentation. It combines section-aligned structural diffs (Markdown ATX + reStructuredText headings, fenced-code-block aware), bitemporal SQLite/FTS5 version lineage, explicit 3-state evidence semantics (`PRESENT`, `VERIFIED_ABSENT`, `UNKNOWN`), and concise structured answering with version-aware citation checks.
 
-The repository began as Unified AI Memory Engine (UAME), a broad RAG/CAG-style memory prototype. That framing has been retired. The reusable document-ingestion and SQLite/FTS5 foundation is retained; the research contribution is now VeriDiff-RAG.
+## Verified Results (Real Kaggle Tesla T4 Executions)
 
-## Research question
+All runs below are archived as executed notebooks with SHA-256 hashes under `results/`. Model: `Qwen/Qwen3-4B` @ `1cfa9a7208912126459214e8b04321603b3df60c` (NF4 4-bit + double quant, `float16`, greedy).
 
-Does combining deterministic structural diffs, bitemporal document lineage, lineage-first supersession, and version-aware citation verification improve retrieval and grounding on evolving, multi-source documents compared with flat hybrid RAG and version-scoped retrieval?
+### Controlled Progression — Development Split (`django`, `flask`, `sqlalchemy`, N=9)
 
-## Proposed contribution
+| Version | Key Engineering Change | Token F1 | Valid JSON | Valid Ev IDs | Version Acc | Mean Latency |
+|---|---|---:|---:|---:|---:|---:|
+| **V10 E0** | Baseline evidence + generic raw prompt | `0.0370` | `1/9` | `0/9` | `1/9` | `42.4s` |
+| **V10 E2** | + Category-aware raw prompt | `0.3150` | `8/9` | `7/9` | `8/9` | `40.9s` |
+| **V11 A1** | + RST section parser (`202` chunks) + concise V11 renderer | `0.3559` | `7/9` | `7/9` | `6/9` | `41.0s` |
+| **V11 A2** | + Qwen3-4B chat template (`enable_thinking=False`) | `0.4169` | `9/9` | `9/9` | `8/9` | `13.0s` |
+| **V11 A3** | + 1-sentence instruction + abstract JSON example | `0.4581` | `9/9` | `9/9` | `8/9` | `10.3s` |
+| **V12** | **+ Full RST sections (`clip=4500`) + temporal alias fix** | **`0.6074`** | **`9/9`** | **`9/9`** | **`9/9`** | **`9.9s`** |
 
-1. **Deterministic change indexing:** section-aligned ADDED, REMOVED, and MODIFIED units are materialized from immutable document revisions without LLM calls.
-2. **Bitemporal lineage:** the system distinguishes when a fact is valid in the source world from when the system recorded that fact.
-3. **Lineage-first conflict handling:** older revisions of the same document are treated as temporal supersession; only contemporaneous, cross-source evidence should enter contradiction adjudication.
-4. **Version-aware citation verification:** claims should be checked for both semantic support and temporal/version validity, with calibration on realistic stale-version hard negatives.
+### Frozen Blind Held-Out Evaluation (`celery`, `pytest`, `numpy`, N=9 — Zero Tuning)
 
-These are research objectives, not claims that all four components are complete.
+| Metric | Result |
+|---|---:|
+| **Retrieval Recall@5 / Hit@5** | **`1.0000` (`9/9`)** |
+| **Valid JSON Rate** | **`9/9` (`100%`)** |
+| **Valid Evidence IDs** | **`9/9` (`100%`)** |
+| **Semantic Version Accuracy** | **`9/9` (`100%`)** *(exact string: `6/9` due to NumPy `v`-prefix)* |
+| **Mean Token F1** | **`0.2797`** *(95% repo-cluster CI: `[0.1173, 0.4307]`)* |
+| **Mean Latency (Tesla T4)** | `15.7s`/query |
 
-## Current implementation
+*Interpretation:* Retrieval, JSON compliance, citation validity, and semantic version accuracy generalized **100%** to unseen repositories. Token F1 is lower on held-out due to lexical length penalties on short gold answers (e.g., `"True."` scored `0.143` F1 despite being factually exact), under-specific `implicit_change` summaries (`0.1230` F1), and one truncation inside a large Celery section. Full breakdown: [VERIDIFF_V12_FINAL_EVALUATION.md](VERIDIFF_V12_FINAL_EVALUATION.md).
 
-The default branch contains the deterministic VeriDiff core and versioned file-ingestion path:
+*Historical note:* Older V9/draft V10 markdown reports without backing result archives are superseded by the executed Kaggle notebooks in `results/kaggle_veridiff_v10_end_to_end_20261227T051002Z/`, `results/kaggle_veridiff_v11_rst_concise_chat/`, `results/kaggle_veridiff_v12_dev_full_section/`, and `results/kaggle_veridiff_v12_held_out/`.
 
-- A deterministic Markdown ATX heading parser with section paths and source offsets.
-- A line-level Myers diff engine with verbatim ADDED, REMOVED, and MODIFIED delta units.
-- SQLite storage for document identities, immutable revisions, version-scoped chunks, and materialized deltas.
-- Valid-time intervals plus recorded/system-time interval history.
-- FTS5 indexes over versioned chunks and materialized changes.
-- A file-ingestion API for PDF, TXT, and Markdown, including PDF page ranges on versioned chunks.
-- A Python API for ingestion, as-of version lookup, temporal chunk search, and time-bounded change search.
+## Architecture
 
-The existing UAME v0.1 implementation is retained as a baseline and ingestion foundation:
+- `backend/app/veridiff/` — Canonical bitemporal core:
+  - `sections.py` — Markdown ATX (fenced-code-block aware) and reStructuredText heading parser with exact character offsets.
+  - `diff.py` — Section-aligned Myers diff producing `ADDED`, `REMOVED`, and `MODIFIED` delta units.
+  - `store.py` — File-backed SQLite store (`vd_*` tables + FTS5 indexes) returning `old_text`, `new_text`, and `diff_text`.
+  - `engine.py` — High-level `VeriDiffEngine` facade.
+- `backend/app/{db,ingestion,retrieval}/` — Retained UAME v0.1 baseline (`SQLiteStore`, PDF/TXT/MD/RST `parse_document()`, `FTS5Retriever` for B1).
+- `experiments/smoke_test/` — Zero-GPU B1/B2/B3 + RRF retrieval harness and metrics.
+- `experiments/answering/` — 3-state `SnapshotAbsenceVerifier`, `reconstruct_from_delta_hit()`, `format_transitions_concise()`, category-aware prompts, and `validate_prompt_output_detailed()`.
+- `data/external_pilot/` — Repository-disjoint 6-repo, 18-snapshot, 18-question benchmark (`dev`: Django, Flask, SQLAlchemy; `held_out`: Celery, pytest, NumPy).
 
-- PDF, TXT, and Markdown parsing.
-- Deterministic character chunking with source offsets and PDF page spans.
-- SHA-256 content hashing and idempotent ingestion.
-- SQLite persistence and FTS5/BM25 retrieval.
-- CPU-only tests and a mock-friendly development setup.
+## Run Tests Locally (CPU-Only)
 
-The legacy ingestion store replaces current chunks on update; the new VeriDiff store preserves revisions. The two paths remain separate so the legacy implementation can serve as the flat lexical B1 baseline.
+```bash
+python3 -m pip install -e ".[dev]"
+python3 -m pytest -q                                       # 169 passed
+python3 data/external_pilot/validate_external_pilot.py     # validates hashes, quotes, splits
+```
 
-## Research smoke test
+## Key Reports
 
-The first experiment is a zero-GPU test:
-
-- 10 versioned documentation pages, with 3–4 revisions per page.
-- 30 manually verified questions: 10 current-version, 10 historical-version, and 10 implicit-change questions.
-- Compare the existing flat FTS5/BM25 baseline against bitemporal-scoped FTS5 plus materialized delta retrieval.
-- Report Recall@5, temporal correctness, implicit-change accuracy, indexing time, database size, and query latency.
-
-The repository now includes a CPU-only experiment harness under experiments/smoke_test with B1, B2, and B3 adapters, source/gold validation, retrieval metrics, and resumable JSONL traces. The official corpus and 30 manually reviewed questions are not yet populated. No result should be reported until the snapshots and gold evidence are reviewed and the run is reproducibly recorded.
-
-## Architecture and constraints
-
-- Python 3.11+ and SQLite; no external database server.
-- Codespaces and CPU-only development are sufficient for the deterministic stages.
-- Colab/Kaggle GPU sessions are reserved for later optional embedding, reranking, NLI, and frozen-generator experiments.
-- No paid API is required for the deterministic ingestion, diffing, storage, or retrieval smoke test.
-- The real ten-document smoke-test corpus and its thirty manually verified questions remain to be curated.
-
-## Deliberately out of scope
-
-The project is not pursuing generic conversational/persona memory, stable-context caching or CAG comparisons, adaptive RAG routing, LLM-built knowledge graphs, hosted vector databases, multimodal ColPali indexing, web-scraping agents, or a frontend dashboard in the initial research phase.
-
-## Run tests
-
-From the repository root:
-
-    python -m pip install -e ".[dev]"
-    python -m pytest -q
-
-The current main branch includes the verified file-ingestion implementation. The zero-GPU experiment branch adds its own tests; check its GitHub Actions run before claiming that branch passes.
-
-## Run the smoke-test harness
-
-After populating and validating the official manifest and question file, run:
-
-    python -m experiments.smoke_test validate
-    python -m experiments.smoke_test ingest --run-id pilot-01
-    python -m experiments.smoke_test run --baseline b1 --run-id pilot-01
-    python -m experiments.smoke_test run --baseline b2 --run-id pilot-01
-    python -m experiments.smoke_test run --baseline b3 --run-id pilot-01
-    python -m experiments.smoke_test report --run-id pilot-01
-
-The default corpus manifest is intentionally empty and the draft question file is empty. See experiments/smoke_test/README.md before collecting data. The official runner refuses non-manually-verified questions; --allow-draft is for exploratory development only.
-
-## Research integrity
-
-- Do not invent benchmark results, citations, or completion claims.
-- Keep development, calibration, and held-out test documents disjoint.
-- Record corpus versions, query IDs, model identifiers, thresholds, seeds, and run configurations.
-- Treat temporal validity and semantic entailment as separate checks.
-- Report failure cases and limitations, including parser and timestamp assumptions.
-
-## Security
-
-Never commit API keys, credentials, private documents, local SQLite databases, or sensitive experiment outputs. Use the environment template for local configuration.
+- [VERIDIFF_V12_FINAL_EVALUATION.md](VERIDIFF_V12_FINAL_EVALUATION.md) — Dev vs. blind held-out report
+- [VERIDIFF_V11_ANALYSIS_REPORT.md](VERIDIFF_V11_ANALYSIS_REPORT.md) — V11 ablation & error analysis
+- [VERIDIFF_V10_EXPERIMENT_REPORT.md](VERIDIFF_V10_EXPERIMENT_REPORT.md) — V10 E0–E5 ablation
+- [VERIDIFF_V10_FIX_LOG.md](VERIDIFF_V10_FIX_LOG.md) — Exact code fixes
+- [VERIDIFF_V10_REPRODUCIBILITY.md](VERIDIFF_V10_REPRODUCIBILITY.md) — Environment & SHA-256 provenance
+- [ANTIGRAVITY_PROJECT_CONTEXT.md](ANTIGRAVITY_PROJECT_CONTEXT.md) — Persistent project context

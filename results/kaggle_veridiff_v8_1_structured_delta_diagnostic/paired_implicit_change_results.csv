@@ -1,0 +1,11 @@
+query_id,repository,baseline_token_f1,structured_token_f1,paired_token_f1_delta,before_quote_token_f1,after_quote_token_f1,effective_version_correct,parse_status,both_states_cited
+q03_httpx_quickstart_change,encode/httpx,0.34920634920634924,0.2833333333333333,-0.06587301587301592,0.3111111111111111,0.3870967741935483,True,valid,True
+q06_httpx_async_change,encode/httpx,0.45161290322580644,0.32558139534883723,-0.1260315078769692,1.0,1.0,True,valid,True
+q09_fastapi_cors_change,fastapi/fastapi,0.5,0.4444444444444444,-0.05555555555555558,0.33333333333333337,0.33333333333333337,True,valid,True
+q12_pydantic_config_change,pydantic/pydantic,0.625,0.21052631578947367,-0.4144736842105263,,0.31578947368421056,True,valid,True
+q15_ruff_linter_change,astral-sh/ruff,0.42857142857142855,0.5,0.07142857142857145,0.14285714285714285,0.6976744186046512,True,valid,True
+q18_mkdocs_config_change,mkdocs/mkdocs,0.2857142857142857,0.3934426229508196,0.10772833723653391,,0.6249999999999999,True,valid,True
+q21_vite_server_change,vitejs/vite,0.47058823529411764,0.25454545454545446,-0.21604278074866318,1.0,1.0,True,valid,True
+q24_sqlmodel_db_change,tiangolo/sqlmodel,0.32432432432432434,0.1754385964912281,-0.14888572783309625,0.4,0.3846153846153846,True,valid,True
+q27_zod_readme_change,colinhacks/zod,0.26086956521739135,0.0,-0.26086956521739135,,0.0,False,invalid_field,False
+q30_transformers_pipelines_change,huggingface/transformers,0.41379310344827586,0.2439024390243902,-0.16989066442388565,1.0,1.0,True,valid,True
