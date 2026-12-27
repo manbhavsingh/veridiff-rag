@@ -4,371 +4,691 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>VeriDiff-RAG — Bitemporal Version-Aware Retrieval</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230b0f1a'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h13' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='16' r='2.5' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f19;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #25324a;
-      --text: #e5ecf6;
-      --muted: #93a4be;
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-solid: #0f172a;
+      --surface-2: rgba(23, 33, 56, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text: #eef3fb;
+      --muted: #94a3b8;
+      --faint: #64748b;
       --accent: #38bdf8;
+      --accent-2: #a78bfa;
       --green: #34d399;
       --amber: #fbbf24;
       --red: #f87171;
-      --purple: #a78bfa;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
     }
+
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.5;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 64px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
-    h1 span { color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Ambient mesh gradient backdrop */
+    .backdrop {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(640px 420px at 12% 8%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(560px 400px at 88% 12%, rgba(167, 139, 250, 0.13), transparent 62%),
+        radial-gradient(520px 380px at 50% 95%, rgba(52, 211, 153, 0.08), transparent 65%);
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 18px; padding-bottom: 22px; margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.18);
+    }
+    h1 {
+      margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
+    }
+    h1 .grad {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .badge {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.77rem; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      backdrop-filter: blur(12px);
     }
-    .badge.ok { color: var(--green); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
-    .badge.warn { color: var(--amber); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+    .badge.ok { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+    .badge.ok .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .badge.warn { color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.08); }
+    .badge.warn .dot { background: var(--amber); }
+    .badge.err { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); }
+    .badge.err .dot { background: var(--red); }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex; gap: 6px; padding: 5px; margin-bottom: 20px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+      backdrop-filter: blur(14px);
+    }
     .tab {
-      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-      padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      border: 0; background: transparent; color: var(--muted);
+      padding: 9px 16px; border-radius: 9px; font: inherit; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s ease;
     }
-    .tab.active { background: var(--panel-2); color: var(--accent); border-color: var(--accent); }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.2));
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    /* Glass cards */
     .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-      padding: 18px; margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.25s ease-out;
     }
-    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .card-title {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px; font-weight: 700; font-size: 1rem;
+    }
+
+    /* Sample chips */
+    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .chip {
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 9px; font: inherit; font-size: 0.79rem; font-weight: 500;
+      cursor: pointer; transition: all 0.16s ease;
     }
-    .chip:hover { border-color: var(--accent); color: var(--accent); }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    input, select, textarea {
-      width: 100%; background: #0d1424; color: var(--text); border: 1px solid var(--border);
-      border-radius: 9px; padding: 10px 12px; font: inherit; font-size: 0.92rem;
+    .chip:hover {
+      border-color: var(--border-strong); color: var(--accent);
+      transform: translateY(-1px); background: rgba(56, 189, 248, 0.1);
     }
-    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; min-height: 150px; }
-    button.primary {
-      background: var(--accent); color: #062134; border: 0; border-radius: 9px;
-      padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 0.92rem; margin-top: 12px;
+
+    /* Form controls */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    label {
+      display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted);
+      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;
     }
-    button.primary:disabled { opacity: .6; cursor: wait; }
-    .status-pill {
-      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; margin-right: 6px;
+    input[type="text"], input:not([type]), select, textarea {
+      width: 100%; background: rgba(7, 11, 20, 0.75); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 11px 13px; font: inherit; font-size: 0.91rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .st-PRESENT { background: rgba(52,211,153,.14); color: var(--green); }
-    .st-VERIFIED_ABSENT { background: rgba(248,113,113,.14); color: var(--red); }
-    .st-UNKNOWN { background: rgba(148,163,184,.16); color: var(--muted); }
-    .st-ADDED { background: rgba(52,211,153,.14); color: var(--green); }
-    .st-REMOVED { background: rgba(248,113,113,.14); color: var(--red); }
-    .st-MODIFIED { background: rgba(167,139,250,.16); color: var(--purple); }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+    textarea {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem; min-height: 185px; resize: vertical; line-height: 1.5;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: #041524; border: 0; border-radius: var(--radius-sm);
+      padding: 11px 20px; font: inherit; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(56, 189, 248, 0.32); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+    .btn-ghost {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    .toggle {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      color: var(--muted); font-size: 0.86rem; text-transform: none; letter-spacing: 0; margin: 0;
+    }
+    .toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Answer card */
+    .answer-grid { display: grid; gap: 10px; }
+    .kv-row {
+      display: grid; grid-template-columns: 155px 1fr; gap: 12px; align-items: start;
+      padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .kv-key {
+      font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
+      color: var(--muted); font-weight: 600; padding-top: 2px;
+    }
+    .kv-val { font-size: 0.92rem; color: var(--text); word-break: break-word; }
+    .kv-val.null-val { color: var(--faint); font-style: italic; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+
+    /* Pills */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 6px;
+      font-family: "JetBrains Mono", monospace; font-size: 0.71rem; font-weight: 600;
+      margin-right: 6px; border: 1px solid transparent;
+    }
+    .pill-PRESENT, .pill-ADDED { background: rgba(52, 211, 153, 0.13); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.3); }
+    .pill-VERIFIED_ABSENT, .pill-REMOVED { background: rgba(248, 113, 113, 0.13); color: #fca5a5; border-color: rgba(248, 113, 113, 0.3); }
+    .pill-MODIFIED { background: rgba(167, 139, 250, 0.15); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.32); }
+    .pill-UNCHANGED, .pill-UNKNOWN { background: rgba(148, 163, 184, 0.13); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.22); }
+    .pill-link { cursor: pointer; transition: transform 0.12s ease; }
+    .pill-link:hover { transform: translateY(-1px); border-color: var(--accent); }
+
+    /* Evidence & diff items */
+    .stack { display: grid; gap: 12px; }
+    .ev-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      background: var(--surface-2); transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ev-item.highlight {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+    .ev-item.type-ADDED { border-left: 3px solid var(--green); }
+    .ev-item.type-REMOVED { border-left: 3px solid var(--red); }
+    .ev-item.type-MODIFIED { border-left: 3px solid var(--accent-2); }
+    .ev-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .ev-meta { color: var(--muted); font-size: 0.79rem; font-family: "JetBrains Mono", monospace; }
     pre {
-      background: #0a101d; border: 1px solid var(--border); border-radius: 9px;
-      padding: 11px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
-      font-size: 0.82rem; color: #dbe7f8; margin: 6px 0 0;
+      margin: 6px 0 0; padding: 11px 13px; border-radius: 9px;
+      background: rgba(7, 11, 20, 0.85); border: 1px solid rgba(148, 163, 184, 0.12);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.79rem; color: #dbe7f8; line-height: 1.5;
+      white-space: pre-wrap; word-break: break-word; overflow-x: auto; max-height: 280px;
     }
-    .ev-grid { display: grid; gap: 12px; margin-top: 12px; }
-    .ev-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
-    .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 0.9rem; }
-    .kv b { color: var(--muted); }
-    .hidden { display: none; }
+    .side-label { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+
+    .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 0.85rem; }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25); border-top-color: currentColor;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+
+    footer {
+      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      color: var(--faint); font-size: 0.8rem;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) {
+      .kv-row { grid-template-columns: 1fr; gap: 4px; }
+      .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .tab { text-align: center; padding: 9px 8px; font-size: 0.8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Veri<span>Diff</span>-RAG</h1>
-      <div class="sub">Deterministic Diff-Indexed Bitemporal Retrieval &amp; Gemini-Powered Structured Q&amp;A</div>
-    </div>
-    <div class="badges" id="statsBadges">
-      <span class="badge">Loading index…</span>
-    </div>
-  </header>
-
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('qa', this)">Ask &amp; Verify</button>
-    <button class="tab" onclick="showTab('diff', this)">Repo Diff Explorer</button>
-    <button class="tab" onclick="showTab('sandbox', this)">Live Diff Sandbox</button>
-  </div>
-
-  <section id="tab-qa">
-    <div class="card">
-      <div class="muted" style="margin-bottom:8px;">Try a real evolving-documentation query:</div>
-      <div class="samples">
-        <button class="chip" onclick="loadSample('django_cur')">Django 5.2 (current)</button>
-        <button class="chip" onclick="loadSample('django_hist')">Django 4.2 (historical)</button>
-        <button class="chip" onclick="loadSample('django_imp')">Django 5.0→5.2 (change)</button>
-        <button class="chip" onclick="loadSample('flask_imp')">Flask 3.0→3.1 (change)</button>
-        <button class="chip" onclick="loadSample('celery_imp')">Celery 5.2→5.3 (held-out)</button>
-        <button class="chip" onclick="loadSample('numpy_imp')">NumPy 1.26→2.0 (held-out)</button>
-      </div>
-      <label for="qInput">Question</label>
-      <input id="qInput" placeholder="Ask about a current, historical, or changed fact across documentation versions…" />
-      <div class="row">
-        <div>
-          <label for="qCat">Category</label>
-          <select id="qCat">
-            <option value="current">current</option>
-            <option value="historical">historical</option>
-            <option value="implicit_change">implicit_change</option>
-          </select>
+  <div class="backdrop"></div>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M5 7h14M5 12h8M5 17h11" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="18" cy="12" r="2.6" fill="#34d399"/>
+          </svg>
         </div>
         <div>
-          <label for="qDoc">Document (optional)</label>
-          <select id="qDoc"><option value="">All 6 indexed repos</option></select>
-        </div>
-        <div>
-          <label for="qAsOf">As-of Valid Time (ISO-8601, optional)</label>
-          <input id="qAsOf" placeholder="e.g. 2023-04-03T08:24:35Z" />
+          <h1>Veri<span class="grad">Diff</span>-RAG</h1>
+          <p class="subtitle">Deterministic Diff-Indexed Bitemporal Retrieval &amp; Gemini-Powered Structured Q&amp;A</p>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-        <button class="primary" id="askBtn" onclick="runQuery()">Run Bitemporal Retrieval</button>
-        <label style="display:flex;align-items:center;gap:6px;margin:12px 0 0;cursor:pointer;">
-          <input type="checkbox" id="useLlm" checked style="width:auto;" /> Generate structured answer with Gemini API
-        </label>
+      <div class="badges" id="statsBadges">
+        <span class="badge"><span class="spinner"></span> Loading index…</span>
       </div>
-    </div>
-    <div id="qaResult"></div>
-  </section>
+    </header>
 
-  <section id="tab-diff" class="hidden">
-    <div class="card">
-      <div class="row">
-        <div>
-          <label for="diffDoc">Select Repository Document</label>
-          <select id="diffDoc" onchange="loadDiffs()"></select>
+    <nav class="tabs" role="tablist" aria-label="Workspace views">
+      <button class="tab active" role="tab" aria-selected="true" onclick="showTab('qa', this)">Ask &amp; Verify</button>
+      <button class="tab" role="tab" aria-selected="false" onclick="showTab('diff', this)">Repo Diff Explorer</button>
+      <button class="tab" role="tab" aria-selected="false" onclick="showTab('sandbox', this)">Live Diff Sandbox</button>
+    </nav>
+
+    <!-- Tab 1: Ask & Verify -->
+    <section id="tab-qa">
+      <div class="card">
+        <div class="muted" style="margin-bottom:10px;">Try a real evolving-documentation query:</div>
+        <div class="samples">
+          <button class="chip" type="button" onclick="loadSample('django_cur')">Django 5.2 (current)</button>
+          <button class="chip" type="button" onclick="loadSample('django_hist')">Django 4.2 (historical)</button>
+          <button class="chip" type="button" onclick="loadSample('django_imp')">Django 5.0→5.2 (change)</button>
+          <button class="chip" type="button" onclick="loadSample('flask_imp')">Flask 3.0→3.1 (change)</button>
+          <button class="chip" type="button" onclick="loadSample('celery_imp')">Celery 5.2→5.3 (held-out)</button>
+          <button class="chip" type="button" onclick="loadSample('numpy_imp')">NumPy 1.26→2.0 (held-out)</button>
+        </div>
+
+        <label for="qInput">Question</label>
+        <input id="qInput" type="text" placeholder="Ask about a current, historical, or changed fact across documentation versions…" onkeydown="if(event.key==='Enter') runQuery()" />
+
+        <div class="grid-3">
+          <div>
+            <label for="qCat">Category</label>
+            <select id="qCat">
+              <option value="current">current</option>
+              <option value="historical">historical</option>
+              <option value="implicit_change">implicit_change</option>
+            </select>
+          </div>
+          <div>
+            <label for="qDoc">Document (optional)</label>
+            <select id="qDoc"><option value="">All 6 indexed repos</option></select>
+          </div>
+          <div>
+            <label for="qAsOf">As-of Valid Time (ISO-8601, optional)</label>
+            <input id="qAsOf" type="text" placeholder="e.g. 2023-04-03T08:24:35Z" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="askBtn" type="button" onclick="runQuery()">Run Bitemporal Retrieval</button>
+          <label class="toggle">
+            <input type="checkbox" id="useLlm" checked />
+            Generate structured answer with Gemini API
+          </label>
         </div>
       </div>
-    </div>
-    <div id="diffOutput"></div>
-  </section>
 
-  <section id="tab-sandbox" class="hidden">
-    <div class="card">
-      <div class="row" style="grid-template-columns:1fr 1fr;">
-        <div>
-          <label for="oldText">Version 1 (Markdown or reST)</label>
-          <textarea id="oldText"># API Config
+      <div id="qaResult"></div>
+    </section>
+
+    <!-- Tab 2: Repo Diff Explorer -->
+    <section id="tab-diff" class="hidden">
+      <div class="card">
+        <div class="grid-2" style="grid-template-columns:minmax(240px, 1fr);">
+          <div>
+            <label for="diffDoc">Select Repository Document</label>
+            <select id="diffDoc" onchange="loadDiffs()">
+              <option value="">Loading repositories…</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="diffOutput"></div>
+    </section>
+
+    <!-- Tab 3: Live Diff Sandbox -->
+    <section id="tab-sandbox" class="hidden">
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label for="oldText">Version 1 (Markdown or reST)</label>
+            <textarea id="oldText"># API Config
 
 Use timeout=30 by default.
 
 ## Legacy Option
 
 `enable_cache=True` is deprecated.</textarea>
-        </div>
-        <div>
-          <label for="newText">Version 2 (Markdown or reST)</label>
-          <textarea id="newText"># API Config
+          </div>
+          <div>
+            <label for="newText">Version 2 (Markdown or reST)</label>
+            <textarea id="newText"># API Config
 
 Use timeout=60 by default.
 
 ## Retry Control
 
 Use `dont_autoretry_for` to exclude exceptions.</textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="sandboxBtn" type="button" onclick="runSandbox()">Compute Deterministic Diff</button>
         </div>
       </div>
-      <button class="primary" onclick="runSandbox()">Compute Deterministic Diff</button>
-    </div>
-    <div id="sandboxOutput"></div>
-  </section>
-</div>
+      <div id="sandboxOutput"></div>
+    </section>
 
-<script>
-const SAMPLES = {
-  django_cur: { q: "In Django 5.2, what does the URL dispatcher documentation say about overriding existing converters with register_converter()?", cat: "current", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z" },
-  django_hist: { q: "In Django 4.2, how does the URL dispatcher documentation say to register a custom path converter?", cat: "historical", doc: "django_url_dispatch", asof: "2023-04-03T08:24:35Z" },
-  django_imp: { q: "What deprecation concerning custom URL converters appears by Django 5.2 compared with 5.0?", cat: "implicit_change", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z" },
-  flask_imp: { q: "How did the quickstart template-context keyword change between Flask 3.0.0 and 3.1.0?", cat: "implicit_change", doc: "flask_quickstart_templates", asof: "2024-11-13T18:29:05Z" },
-  celery_imp: { q: "What new exception-based autoretry control was documented in Celery 5.3.0 compared with 5.2.0?", cat: "implicit_change", doc: "celery_task_retry_options", asof: "2023-06-06T06:02:33Z" },
-  numpy_imp: { q: "What statement about row_stack was removed from the NumPy quickstart by version 2.0.0?", cat: "implicit_change", doc: "numpy_quickstart_arrays", asof: "2024-06-15T18:09:52Z" },
-};
+    <footer>
+      <span>VeriDiff-RAG · Deterministic bitemporal retrieval over evolving documentation</span>
+      <a href="https://github.com/manbhavsingh/veridiff-rag" target="_blank" rel="noopener">GitHub Repository ↗</a>
+    </footer>
+  </div>
 
-function esc(s) {
-  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-}
-function showTab(name, btn) {
-  ["qa","diff","sandbox"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== name));
-  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  if (name === "diff") loadDiffs();
-}
-function loadSample(key) {
-  const s = SAMPLES[key];
-  document.getElementById("qInput").value = s.q;
-  document.getElementById("qCat").value = s.cat;
-  document.getElementById("qDoc").value = s.doc;
-  document.getElementById("qAsOf").value = s.asof;
-  runQuery();
-}
+  <script>
+    const SAMPLES = {
+      django_cur: {
+        q: "In Django 5.2, what does the URL dispatcher documentation say about overriding existing converters with register_converter()?",
+        cat: "current", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z"
+      },
+      django_hist: {
+        q: "In Django 4.2, how does the URL dispatcher documentation say to register a custom path converter?",
+        cat: "historical", doc: "django_url_dispatch", asof: "2023-04-03T08:24:35Z"
+      },
+      django_imp: {
+        q: "What deprecation concerning custom URL converters appears by Django 5.2 compared with 5.0?",
+        cat: "implicit_change", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z"
+      },
+      flask_imp: {
+        q: "How did the quickstart template-context keyword change between Flask 3.0.0 and 3.1.0?",
+        cat: "implicit_change", doc: "flask_quickstart_templates", asof: "2024-11-13T18:29:05Z"
+      },
+      celery_imp: {
+        q: "What new exception-based autoretry control was documented in Celery 5.3.0 compared with 5.2.0?",
+        cat: "implicit_change", doc: "celery_task_retry_options", asof: "2023-06-06T06:02:33Z"
+      },
+      numpy_imp: {
+        q: "What statement about row_stack was removed from the NumPy quickstart by version 2.0.0?",
+        cat: "implicit_change", doc: "numpy_quickstart_arrays", asof: "2024-06-15T18:09:52Z"
+      }
+    };
 
-async function init(retry = 0) {
-  try {
-    const hRes = await fetch("/api/health");
-    if (!hRes.ok) throw new Error(`health HTTP ${hRes.status}`);
-    const h = await hRes.json();
-    const dRes = await fetch("/api/documents");
-    if (!dRes.ok) throw new Error(`documents HTTP ${dRes.status}`);
-    const d = await dRes.json();
+    let lastAnswerJson = "";
+    let docsLoaded = false;
 
-    const st = h.index_stats || {};
-    const llmBadge = h.llm_enabled
-      ? `<span class="badge ok">Gemini Ready (${esc(h.llm_model)})</span>`
-      : `<span class="badge warn">Evidence-Only Mode (set GEMINI_API_KEY)</span>`;
-    document.getElementById("statsBadges").innerHTML = `
-      <span class="badge">${st.documents || 0} docs · ${st.versions || 0} versions</span>
-      <span class="badge">${st.chunks || 0} chunks · ${st.deltas || 0} deltas</span>
-      ${llmBadge}
-    `;
-    const qDoc = document.getElementById("qDoc");
-    const dDoc = document.getElementById("diffDoc");
-    qDoc.innerHTML = `<option value="">All 6 indexed repos</option>`;
-    dDoc.innerHTML = "";
-    (d.documents || []).forEach(doc => {
-      const label = `${doc.project} (${doc.split}) — ${doc.versions.map(v => v.version_label).join(", ")}`;
-      qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-      dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
-    });
-  } catch (err) {
-    if (retry < 2) {
-      document.getElementById("statsBadges").innerHTML = `<span class="badge warn">Warming up backend… (retry ${retry + 1})</span>`;
-      setTimeout(() => init(retry + 1), 1500);
-    } else {
-      document.getElementById("statsBadges").innerHTML = `<span class="badge" style="color:var(--red)">API error: ${esc(err.message)}</span>`;
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
-  }
-}
 
-async function runQuery() {
-  const question = document.getElementById("qInput").value.trim();
-  if (question.length < 3) return;
-  const btn = document.getElementById("askBtn");
-  btn.disabled = true; btn.textContent = "Querying…";
-  try {
-    const res = await fetch("/api/query", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        question,
-        category: document.getElementById("qCat").value,
-        doc_id: document.getElementById("qDoc").value || null,
-        as_of: document.getElementById("qAsOf").value.trim() || null,
-        use_llm: document.getElementById("useLlm").checked,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Query failed");
-    renderQueryResult(data);
-  } catch (err) {
-    document.getElementById("qaResult").innerHTML = `<div class="card" style="color:var(--red)">Error: ${esc(err.message)}</div>`;
-  } finally {
-    btn.disabled = false; btn.textContent = "Run Bitemporal Retrieval";
-  }
-}
+    function showTab(name, btn) {
+      ["qa", "diff", "sandbox"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab").forEach(b => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      if (name === "diff" && docsLoaded) loadDiffs();
+    }
 
-function renderQueryResult(data) {
-  let html = "";
-  if (data.answer) {
-    const vOk = data.validation && data.validation.valid;
-    const badge = vOk
-      ? `<span class="badge ok">STRICT VALID ✓</span>`
-      : `<span class="badge warn">${esc(data.llm_status)}</span>`;
-    html += `
-      <div class="card">
-        <div class="ev-head">
-          <strong>Structured Answer (${esc(data.llm_model || "Gemini")})</strong>
-          <div>${badge} <span class="badge">${data.retrieval_ms}ms ret · ${data.llm_ms ?? "—"}ms LLM</span></div>
-        </div>
-        <div class="kv">
-          <b>change</b><div>${esc(data.answer.change ?? "null")}</div>
-          <b>before</b><div>${esc(data.answer.before ?? "null")}</div>
-          <b>after</b><div>${esc(data.answer.after ?? "null")}</div>
-          <b>effective_version</b><div><code>${esc(data.answer.effective_version ?? "null")}</code></div>
-          <b>evidence_ids</b><div>${(data.answer.evidence_ids || []).map(id => `<span class="status-pill st-PRESENT">${esc(id)}</span>`).join("")}</div>
-        </div>
-      </div>`;
-  } else {
-    html += `<div class="card"><span class="badge warn">LLM: ${esc(data.llm_status)}</span> <span class="badge">Retrieval: ${data.retrieval_ms}ms</span><p class="muted" style="margin:8px 0 0;">Showing verified bitemporal evidence directly from VeriDiff-RAG SQLite/FTS5.</p></div>`;
-  }
-  html += `<div class="card"><strong>Retrieved Evidence &amp; Provenance (${data.evidence.length})</strong><div class="ev-grid">`;
-  for (const ev of data.evidence) {
-    html += `
-      <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel-2);">
-        <div class="ev-head">
-          <div>
-            <span class="status-pill st-${esc(ev.change_type)}">${esc(ev.evidence_id)} · ${esc(ev.change_type)}</span>
-            <strong>${esc(ev.document_id)}</strong>
-            <span class="muted">(${esc(ev.from_version_label)} → ${esc(ev.to_version_label)})</span>
-          </div>
-          <span class="muted">${esc(ev.section_path || "")}</span>
-        </div>
-        ${ev.change_type !== "UNCHANGED" ? `
-          <div style="margin-top:6px;"><span class="status-pill st-${esc(ev.before_status)}">BEFORE: ${esc(ev.before_status)}</span>${ev.before_text ? `<pre>${esc(ev.before_text)}</pre>` : ""}</div>
-        ` : ""}
-        <div style="margin-top:6px;"><span class="status-pill st-${esc(ev.after_status)}">AFTER (${esc(ev.to_version_label)}): ${esc(ev.after_status)}</span>${ev.after_text ? `<pre>${esc(ev.after_text)}</pre>` : ""}</div>
-      </div>`;
-  }
-  html += `</div></div>`;
-  document.getElementById("qaResult").innerHTML = html;
-}
+    function loadSample(key) {
+      const s = SAMPLES[key];
+      document.getElementById("qInput").value = s.q;
+      document.getElementById("qCat").value = s.cat;
+      document.getElementById("qDoc").value = s.doc;
+      document.getElementById("qAsOf").value = s.asof;
+      runQuery();
+    }
 
-async function loadDiffs() {
-  const docId = document.getElementById("diffDoc").value;
-  if (!docId) return;
-  const res = await fetch(`/api/diff?doc_id=${encodeURIComponent(docId)}`);
-  const data = await res.json();
-  let html = `<div class="card"><strong>${esc(data.project)} — ${data.count} materialized deltas</strong><div class="ev-grid">`;
-  for (const d of data.deltas) {
-    html += `
-      <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel-2);">
-        <div class="ev-head">
-          <div><span class="status-pill st-${esc(d.change_type)}">${esc(d.change_type)}</span> <strong>${esc(d.from_version)} → ${esc(d.to_version)}</strong></div>
-          <span class="muted">${esc(d.section_path)}</span>
-        </div>
-        ${d.old_text ? `<div class="muted">Old</div><pre>${esc(d.old_text.slice(0, 1200))}</pre>` : ""}
-        ${d.new_text ? `<div class="muted" style="margin-top:6px;">New</div><pre>${esc(d.new_text.slice(0, 1200))}</pre>` : ""}
-      </div>`;
-  }
-  html += `</div></div>`;
-  document.getElementById("diffOutput").innerHTML = html;
-}
+    function highlightEvidence(eid) {
+      const el = document.getElementById("ev-card-" + eid);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("highlight");
+      setTimeout(() => el.classList.remove("highlight"), 1600);
+    }
 
-async function runSandbox() {
-  const res = await fetch("/api/diff/sandbox", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      old_text: document.getElementById("oldText").value,
-      new_text: document.getElementById("newText").value,
-    }),
-  });
-  const data = await res.json();
-  let html = `<div class="card"><strong>${data.count} structural delta(s) detected</strong><div class="ev-grid">`;
-  for (const d of data.deltas) {
-    html += `
-      <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel-2);">
-        <div class="ev-head"><span class="status-pill st-${esc(d.change_type)}">${esc(d.change_type)}</span><span class="muted">${esc(d.section_path)}</span></div>
-        ${d.old_text ? `<div class="muted">Old [${d.old_start}:${d.old_end})</div><pre>${esc(d.old_text)}</pre>` : ""}
-        ${d.new_text ? `<div class="muted" style="margin-top:6px;">New [${d.new_start}:${d.new_end})</div><pre>${esc(d.new_text)}</pre>` : ""}
-      </div>`;
-  }
-  html += `</div></div>`;
-  document.getElementById("sandboxOutput").innerHTML = html;
-}
+    function copyAnswerJson(btn) {
+      if (!lastAnswerJson) return;
+      navigator.clipboard?.writeText(lastAnswerJson).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      });
+    }
 
-init();
-</script>
+    async function init(retry = 0) {
+      const badges = document.getElementById("statsBadges");
+      try {
+        // Sequential warmup prevents concurrent SQLite cold-start races on serverless
+        const hRes = await fetch("/api/health");
+        if (!hRes.ok) throw new Error(`health HTTP ${hRes.status}`);
+        const h = await hRes.json();
+
+        const dRes = await fetch("/api/documents");
+        if (!dRes.ok) throw new Error(`documents HTTP ${dRes.status}`);
+        const d = await dRes.json();
+
+        const st = h.index_stats || {};
+        const llmBadge = h.llm_enabled
+          ? `<span class="badge ok"><span class="dot"></span>Gemini Ready (${esc(h.llm_model)})</span>`
+          : `<span class="badge warn"><span class="dot"></span>Evidence-Only Mode</span>`;
+
+        badges.innerHTML = `
+          <span class="badge"><span class="dot" style="background:var(--accent)"></span>${st.documents ?? 0} docs · ${st.versions ?? 0} versions</span>
+          <span class="badge"><span class="dot" style="background:var(--accent-2)"></span>${st.chunks ?? 0} chunks · ${st.deltas ?? 0} deltas</span>
+          ${llmBadge}
+        `;
+
+        const qDoc = document.getElementById("qDoc");
+        const dDoc = document.getElementById("diffDoc");
+        qDoc.innerHTML = `<option value="">All 6 indexed repos</option>`;
+        dDoc.innerHTML = "";
+        (d.documents || []).forEach(doc => {
+          const versions = (doc.versions || []).map(v => v.version_label).join(", ");
+          const label = `${doc.project} (${doc.split}) — ${versions}`;
+          qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+          dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+        });
+        docsLoaded = (d.documents || []).length > 0;
+      } catch (err) {
+        if (retry < 3) {
+          badges.innerHTML = `<span class="badge warn"><span class="spinner"></span> Warming up backend… (${retry + 1}/3)</span>`;
+          setTimeout(() => init(retry + 1), 1500);
+        } else {
+          badges.innerHTML = `<span class="badge err"><span class="dot"></span>API error: ${esc(err.message)}</span>`;
+          document.getElementById("diffDoc").innerHTML = `<option value="">Failed to load repositories</option>`;
+        }
+      }
+    }
+
+    async function runQuery() {
+      const question = document.getElementById("qInput").value.trim();
+      if (question.length < 3) return;
+      const btn = document.getElementById("askBtn");
+      const out = document.getElementById("qaResult");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Running…`;
+      out.innerHTML = `<div class="card muted"><span class="spinner"></span> Running bitemporal FTS5 retrieval &amp; verification…</div>`;
+      try {
+        const res = await fetch("/api/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            category: document.getElementById("qCat").value,
+            doc_id: document.getElementById("qDoc").value || null,
+            as_of: document.getElementById("qAsOf").value.trim() || null,
+            use_llm: document.getElementById("useLlm").checked
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        renderQueryResult(data);
+      } catch (err) {
+        out.innerHTML = `<div class="card" style="border-color:rgba(248,113,113,0.45);color:#fca5a5;">Error: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Bitemporal Retrieval";
+      }
+    }
+
+    function renderVal(val) {
+      if (val === null || val === undefined || val === "") {
+        return `<div class="kv-val null-val">null</div>`;
+      }
+      return `<div class="kv-val">${esc(val)}</div>`;
+    }
+
+    function renderQueryResult(data) {
+      let html = "";
+      if (data.answer) {
+        lastAnswerJson = JSON.stringify(data.answer, null, 2);
+        const vOk = Boolean(data.validation && data.validation.valid);
+        const badge = vOk
+          ? `<span class="badge ok"><span class="dot"></span>STRICT VALID ✓</span>`
+          : `<span class="badge warn"><span class="dot"></span>${esc(data.llm_status)}</span>`;
+        const eids = (data.answer.evidence_ids || []).map(id =>
+          `<button type="button" class="pill pill-PRESENT pill-link" onclick="highlightEvidence('${esc(id)}')">${esc(id)} ↓</button>`
+        ).join("");
+
+        html += `
+          <div class="card">
+            <div class="card-title">
+              <span>Structured Answer (${esc(data.llm_model || "Gemini")})</span>
+              <div class="badges">
+                ${badge}
+                <span class="badge">${data.retrieval_ms}ms ret · ${data.llm_ms ?? "—"}ms LLM</span>
+                <button type="button" class="btn-ghost" onclick="copyAnswerJson(this)">Copy JSON</button>
+              </div>
+            </div>
+            <div class="answer-grid">
+              <div class="kv-row"><div class="kv-key">change</div>${renderVal(data.answer.change)}</div>
+              <div class="kv-row"><div class="kv-key">before</div>${renderVal(data.answer.before)}</div>
+              <div class="kv-row"><div class="kv-key">after</div>${renderVal(data.answer.after)}</div>
+              <div class="kv-row"><div class="kv-key">effective_version</div><div class="kv-val"><code style="font-family:'JetBrains Mono',monospace;color:var(--accent);">${esc(data.answer.effective_version ?? "null")}</code></div></div>
+              <div class="kv-row"><div class="kv-key">evidence_ids</div><div class="kv-val">${eids || `<span class="null-val">[]</span>`}</div></div>
+            </div>
+          </div>`;
+      } else {
+        lastAnswerJson = "";
+        html += `
+          <div class="card">
+            <div class="badges">
+              <span class="badge warn"><span class="dot"></span>LLM: ${esc(data.llm_status)}</span>
+              <span class="badge">Retrieval: ${data.retrieval_ms}ms</span>
+            </div>
+            <p class="muted" style="margin:10px 0 0;">Showing verified bitemporal evidence directly from VeriDiff-RAG SQLite/FTS5.</p>
+          </div>`;
+      }
+
+      html += `<div class="card"><div class="card-title"><span>Retrieved Evidence &amp; Provenance (${(data.evidence || []).length})</span><span class="muted">as of ${esc(data.target_valid_time)}</span></div><div class="stack">`;
+      for (const ev of (data.evidence || [])) {
+        html += `
+          <div class="ev-item type-${esc(ev.change_type)}" id="ev-card-${esc(ev.evidence_id)}">
+            <div class="ev-head">
+              <div>
+                <span class="pill pill-${esc(ev.change_type)}">${esc(ev.evidence_id)} · ${esc(ev.change_type)}</span>
+                <strong>${esc(ev.document_id)}</strong>
+                <span class="ev-meta">(${esc(ev.from_version_label)} → ${esc(ev.to_version_label)})</span>
+              </div>
+              <span class="ev-meta">${esc(ev.section_path || "")}</span>
+            </div>
+            ${ev.change_type !== "UNCHANGED" ? `
+              <div class="side-label"><span class="pill pill-${esc(ev.before_status)}">BEFORE: ${esc(ev.before_status)}</span></div>
+              ${ev.before_text ? `<pre>${esc(ev.before_text)}</pre>` : ""}
+            ` : ""}
+            <div class="side-label"><span class="pill pill-${esc(ev.after_status)}">AFTER (${esc(ev.to_version_label)}): ${esc(ev.after_status)}</span></div>
+            ${ev.after_text ? `<pre>${esc(ev.after_text)}</pre>` : ""}
+          </div>`;
+      }
+      html += `</div></div>`;
+      document.getElementById("qaResult").innerHTML = html;
+    }
+
+    async function loadDiffs() {
+      const docId = document.getElementById("diffDoc").value;
+      const out = document.getElementById("diffOutput");
+      if (!docId) return;
+      out.innerHTML = `<div class="card muted"><span class="spinner"></span> Loading materialized diffs…</div>`;
+      try {
+        const res = await fetch(`/api/diff?doc_id=${encodeURIComponent(docId)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        let html = `<div class="card"><div class="card-title"><span>${esc(data.project)} — ${data.count} materialized deltas</span></div><div class="stack">`;
+        for (const d of (data.deltas || [])) {
+          html += `
+            <div class="ev-item type-${esc(d.change_type)}">
+              <div class="ev-head">
+                <div><span class="pill pill-${esc(d.change_type)}">${esc(d.change_type)}</span><strong>${esc(d.from_version)} → ${esc(d.to_version)}</strong></div>
+                <span class="ev-meta">${esc(d.section_path || "")}</span>
+              </div>
+              ${d.old_text ? `<div class="side-label">Old</div><pre>${esc(d.old_text.slice(0, 1200))}</pre>` : ""}
+              ${d.new_text ? `<div class="side-label">New</div><pre>${esc(d.new_text.slice(0, 1200))}</pre>` : ""}
+            </div>`;
+        }
+        html += `</div></div>`;
+        out.innerHTML = html;
+      } catch (err) {
+        out.innerHTML = `<div class="card" style="color:#fca5a5;">Error loading diffs: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function runSandbox() {
+      const btn = document.getElementById("sandboxBtn");
+      const out = document.getElementById("sandboxOutput");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Diffing…`;
+      try {
+        const res = await fetch("/api/diff/sandbox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            old_text: document.getElementById("oldText").value,
+            new_text: document.getElementById("newText").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        let html = `<div class="card"><div class="card-title"><span>${data.count} structural delta(s) detected</span></div><div class="stack">`;
+        for (const d of (data.deltas || [])) {
+          html += `
+            <div class="ev-item type-${esc(d.change_type)}">
+              <div class="ev-head">
+                <span class="pill pill-${esc(d.change_type)}">${esc(d.change_type)}</span>
+                <span class="ev-meta">${esc(d.section_path || "")}</span>
+              </div>
+              ${d.old_text ? `<div class="side-label">Old [${d.old_start}:${d.old_end})</div><pre>${esc(d.old_text)}</pre>` : ""}
+              ${d.new_text ? `<div class="side-label">New [${d.new_start}:${d.new_end})</div><pre>${esc(d.new_text)}</pre>` : ""}
+            </div>`;
+        }
+        html += `</div></div>`;
+        out.innerHTML = html;
+      } catch (err) {
+        out.innerHTML = `<div class="card" style="color:#fca5a5;">Error: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Compute Deterministic Diff";
+      }
+    }
+
+    init();
+  </script>
 </body>
 </html>
