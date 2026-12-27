@@ -488,6 +488,7 @@ def get_benchmarks() -> dict[str, Any]:
             {"id": "V11 A2", "label": "V11 A2 · Chat", "split": "dev", "token_f1": 0.4169, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 13.0, "note": "Qwen3 chat template (enable_thinking=False)"},
             {"id": "V11 A3", "label": "V11 A3 · 1-Sent", "split": "dev", "token_f1": 0.4581, "json_valid": 9, "strict_valid": 9, "ver_acc": 8, "n": 9, "latency_s": 10.3, "note": "1-sentence rule + abstract JSON example"},
             {"id": "V12 Dev", "label": "V12 · Full+Alias", "split": "dev", "token_f1": 0.6074, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 9.8, "note": "Winner: clip(4500) + alias fix (reproduced twice on T4)"},
+            {"id": "V12 N=36", "label": "V12 · dev_v2 (N=36)", "split": "dev_v2", "token_f1": 0.5349, "json_valid": 36, "strict_valid": 36, "ver_acc": 36, "n": 36, "latency_s": 9.9, "note": "4x larger benchmark: 36/36 Hit@5, JSON, EvIDs, Exact VerAcc"},
             {"id": "V13 Diff", "label": "V13 · Win+Diff", "split": "dev", "token_f1": 0.5217, "json_valid": 9, "strict_valid": 9, "ver_acc": 9, "n": 9, "latency_s": 11.4, "note": "Negative result: unified diff hurt Flask/SQLAlchemy (rejected)"},
         ],
         "dev_vs_held_out": {
