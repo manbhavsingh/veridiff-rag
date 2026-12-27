@@ -1,454 +1,600 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VeriDiff-RAG — Bitemporal Version-Aware Retrieval</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230b0f1a'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h13' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='16' r='2.5' fill='%2334d399'/%3E%3C/svg%3E" />
+  <title>VeriDiff-RAG — Bitemporal Retrieval Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2309090b' stroke='%2327272a'/%3E%3Cpath d='M8 10h16M8 16h9M8 22h13' stroke='%23e4e4e7' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='22.5' cy='16' r='2.8' fill='%2310b981'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070b14;
-      --surface: rgba(15, 23, 42, 0.72);
-      --surface-solid: #0f172a;
-      --surface-2: rgba(23, 33, 56, 0.78);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(56, 189, 248, 0.45);
-      --text: #eef3fb;
-      --muted: #94a3b8;
-      --faint: #64748b;
+      --bg: #09090b;
+      --bg-elevated: #0d0d10;
+      --surface: #111114;
+      --surface-2: #16161a;
+      --surface-3: #1c1c21;
+      --border: #232329;
+      --border-hover: #36363f;
+      --text: #fafafa;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --faint: #5e5e68;
       --accent: #38bdf8;
-      --accent-2: #a78bfa;
-      --green: #34d399;
-      --amber: #fbbf24;
-      --red: #f87171;
-      --radius: 16px;
-      --radius-sm: 10px;
-      --shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.12);
+      --dot: rgba(255, 255, 255, 0.045);
+      --sidebar-w: 248px;
+      --topbar-h: 56px;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #fafafa;
+      --bg-elevated: #f4f4f5;
+      --surface: #ffffff;
+      --surface-2: #f7f7f8;
+      --surface-3: #efefef;
+      --border: #e4e4e7;
+      --border-hover: #d4d4d8;
+      --text: #09090b;
+      --text-2: #27272a;
+      --muted: #52525b;
+      --faint: #a1a1aa;
+      --dot: rgba(9, 9, 11, 0.055);
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
+    html, body { margin: 0; padding: 0; height: 100%; }
     body {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 22px 22px;
       color: var(--text);
-      line-height: 1.55;
-      min-height: 100vh;
-      overflow-x: hidden;
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Ambient mesh gradient backdrop */
-    .backdrop {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background:
-        radial-gradient(640px 420px at 12% 8%, rgba(56, 189, 248, 0.14), transparent 65%),
-        radial-gradient(560px 400px at 88% 12%, rgba(167, 139, 250, 0.13), transparent 62%),
-        radial-gradient(520px 380px at 50% 95%, rgba(52, 211, 153, 0.08), transparent 65%);
+    /* App Shell (Watermelon Astrix / Agndex dashboard layout) */
+    .shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w); flex-shrink: 0;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 30;
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 16px 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: var(--surface-2); border: 1px solid var(--border-hover);
+    }
+    .brand-name { font-weight: 700; font-size: 0.96rem; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); }
+
+    .nav-label {
+      font-size: 0.68rem; font-weight: 600; color: var(--faint);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 8px 10px 6px;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; margin-bottom: 2px;
+      border: 1px solid transparent; border-radius: var(--radius-sm);
+      background: transparent; color: var(--muted);
+      font: inherit; font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; text-align: left;
+      transition: all 0.14s ease;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--surface-2); color: var(--text);
+      border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.85; }
+
+    .repo-list {
+      flex: 1; overflow-y: auto; margin-top: 2px; padding-right: 2px;
+    }
+    .repo-item {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; padding: 6px 10px; border-radius: 7px; border: 0;
+      background: transparent; color: var(--muted); font: inherit; font-size: 0.79rem;
+      cursor: pointer; text-align: left; transition: all 0.12s ease;
+    }
+    .repo-item:hover { background: var(--surface-2); color: var(--text); }
+    .split-tag {
+      font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
+      padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border);
+      text-transform: uppercase;
+    }
+    .split-development { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(16,185,129,0.25); }
+    .split-held_out { color: var(--violet); background: var(--violet-soft); border-color: rgba(167,139,250,0.25); }
+
+    .sidebar-foot {
+      padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .foot-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 8px; color: var(--muted);
+      text-decoration: none; font-size: 0.8rem; border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .foot-link:hover { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+
+    /* Main Area */
+    .main {
+      flex: 1; margin-left: var(--sidebar-w); min-width: 0;
+      display: flex; flex-direction: column;
     }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
-
-    /* Header */
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 18px; padding-bottom: 22px; margin-bottom: 22px;
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 20; height: var(--topbar-h);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 24px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .logo {
-      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
-      display: grid; place-items: center;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.22));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.18);
-    }
-    h1 {
-      margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
-    }
-    h1 .grad {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .crumb { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; }
+    .crumb span.sep { color: var(--faint); font-weight: 400; }
+    .crumb span.root { color: var(--muted); font-weight: 500; }
 
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .badge {
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .status-chip {
       display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 12px; border-radius: 999px; font-size: 0.77rem; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 600; font-family: var(--mono);
       background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-      backdrop-filter: blur(12px);
     }
-    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-    .badge.ok { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
-    .badge.ok .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .badge.warn { color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.08); }
-    .badge.warn .dot { background: var(--amber); }
-    .badge.err { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); }
-    .badge.err .dot { background: var(--red); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+    .status-chip.ok { color: var(--emerald); border-color: rgba(16,185,129,0.3); background: var(--emerald-soft); }
+    .status-chip.ok .dot { background: var(--emerald); box-shadow: 0 0 0 3px rgba(16,185,129,0.18); }
+    .status-chip.warn { color: var(--amber); border-color: rgba(245,158,11,0.3); background: var(--amber-soft); }
+    .status-chip.warn .dot { background: var(--amber); }
+    .status-chip.err { color: var(--rose); border-color: rgba(244,63,94,0.3); background: var(--rose-soft); }
+    .status-chip.err .dot { background: var(--rose); }
 
-    /* Tabs */
-    .tabs {
-      display: inline-flex; gap: 6px; padding: 5px; margin-bottom: 20px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
-      backdrop-filter: blur(14px);
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: grid; place-items: center; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      transition: all 0.14s ease;
     }
-    .tab {
-      border: 0; background: transparent; color: var(--muted);
-      padding: 9px 16px; border-radius: 9px; font: inherit; font-size: 0.88rem; font-weight: 600;
-      cursor: pointer; transition: all 0.18s ease;
-    }
-    .tab:hover { color: var(--text); }
-    .tab.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.2));
-      color: var(--text);
-      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
-    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-hover); }
 
-    /* Glass cards */
-    .card {
+    .content { padding: 22px 24px 64px; max-width: 1080px; width: 100%; }
+
+    /* Bento KPI strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+      transition: border-color 0.15s ease;
+    }
+    .kpi:hover { border-color: var(--border-hover); }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+    .kpi-val {
+      font-family: var(--mono); font-size: 1.45rem; font-weight: 700;
+      letter-spacing: -0.03em; line-height: 1.2;
+    }
+    .kpi-foot { font-size: 0.69rem; color: var(--faint); margin-top: 3px; font-family: var(--mono); }
+
+    /* Panels / Cards */
+    .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 18px;
       margin-bottom: 16px;
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow);
-      animation: fadeUp 0.25s ease-out;
+      animation: fadeUp 0.22s ease-out;
     }
-    .card-title {
+    .panel-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; margin-bottom: 14px; font-weight: 700; font-size: 1rem;
+      gap: 10px; margin-bottom: 14px;
     }
+    .panel-title { font-size: 0.92rem; font-weight: 600; letter-spacing: -0.01em; }
 
     /* Sample chips */
-    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .chip {
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 12px; border-radius: 9px; font: inherit; font-size: 0.79rem; font-weight: 500;
-      cursor: pointer; transition: all 0.16s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text-2); font: inherit; font-size: 0.76rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s ease;
     }
-    .chip:hover {
-      border-color: var(--border-strong); color: var(--accent);
-      transform: translateY(-1px); background: rgba(56, 189, 248, 0.1);
-    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* Form controls */
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-    label {
-      display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted);
-      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;
+    /* Inputs */
+    .query-bar {
+      position: relative; display: flex; align-items: center;
+    }
+    .kbd {
+      position: absolute; right: 10px; pointer-events: none;
+      font-family: var(--mono); font-size: 0.68rem; color: var(--faint);
+      padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2);
+    }
+    label.field {
+      display: block; font-size: 0.71rem; font-weight: 600; color: var(--muted);
+      margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;
     }
     input[type="text"], input:not([type]), select, textarea {
-      width: 100%; background: rgba(7, 11, 20, 0.75); color: var(--text);
+      width: 100%; background: var(--bg-elevated); color: var(--text);
       border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 11px 13px; font: inherit; font-size: 0.91rem;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      padding: 10px 12px; font: inherit; font-size: 0.88rem;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
     textarea {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem; min-height: 185px; resize: vertical; line-height: 1.5;
+      font-family: var(--mono); font-size: 0.8rem; min-height: 195px; resize: vertical; line-height: 1.55;
     }
 
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
     .btn-primary {
       display: inline-flex; align-items: center; gap: 8px;
-      background: linear-gradient(135deg, var(--accent), #6366f1);
-      color: #041524; border: 0; border-radius: var(--radius-sm);
-      padding: 11px 20px; font: inherit; font-size: 0.9rem; font-weight: 700;
-      cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
-      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.25);
+      background: var(--text); color: var(--bg);
+      border: 0; border-radius: var(--radius-sm);
+      padding: 9px 16px; font: inherit; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: opacity 0.14s ease, transform 0.12s ease;
     }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(56, 189, 248, 0.32); }
-    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; transform: none; }
 
     .btn-ghost {
-      background: transparent; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 0.76rem; font-weight: 600;
-      cursor: pointer; transition: all 0.15s ease;
+      background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 0.74rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s ease;
     }
-    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+    .btn-ghost:hover { border-color: var(--border-hover); color: var(--text); }
 
     .toggle {
-      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-      color: var(--muted); font-size: 0.86rem; text-transform: none; letter-spacing: 0; margin: 0;
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; color: var(--muted); cursor: pointer;
     }
-    .toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .toggle input { width: 15px; height: 15px; accent-color: var(--emerald); cursor: pointer; }
 
-    /* Answer card */
-    .answer-grid { display: grid; gap: 10px; }
+    /* Answer schema rows */
+    .kv-table {
+      border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden;
+    }
     .kv-row {
-      display: grid; grid-template-columns: 155px 1fr; gap: 12px; align-items: start;
-      padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.1);
+      display: grid; grid-template-columns: 165px 1fr; gap: 12px;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
     }
-    .kv-key {
-      font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
-      color: var(--muted); font-weight: 600; padding-top: 2px;
-    }
-    .kv-val { font-size: 0.92rem; color: var(--text); word-break: break-word; }
-    .kv-val.null-val { color: var(--faint); font-style: italic; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+    .kv-row:last-child { border-bottom: 0; }
+    .kv-key { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); font-weight: 500; padding-top: 2px; }
+    .kv-val { font-size: 0.89rem; color: var(--text); word-break: break-word; }
+    .null-val { color: var(--faint); font-family: var(--mono); font-size: 0.8rem; font-style: italic; }
 
     /* Pills */
     .pill {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 6px;
-      font-family: "JetBrains Mono", monospace; font-size: 0.71rem; font-weight: 600;
-      margin-right: 6px; border: 1px solid transparent;
+      padding: 2px 8px; border-radius: 6px;
+      font-family: var(--mono); font-size: 0.69rem; font-weight: 600;
+      margin-right: 5px; border: 1px solid transparent;
     }
-    .pill-PRESENT, .pill-ADDED { background: rgba(52, 211, 153, 0.13); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.3); }
-    .pill-VERIFIED_ABSENT, .pill-REMOVED { background: rgba(248, 113, 113, 0.13); color: #fca5a5; border-color: rgba(248, 113, 113, 0.3); }
-    .pill-MODIFIED { background: rgba(167, 139, 250, 0.15); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.32); }
-    .pill-UNCHANGED, .pill-UNKNOWN { background: rgba(148, 163, 184, 0.13); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.22); }
-    .pill-link { cursor: pointer; transition: transform 0.12s ease; }
-    .pill-link:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .pill-PRESENT, .pill-ADDED { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(16,185,129,0.28); }
+    .pill-VERIFIED_ABSENT, .pill-REMOVED { color: var(--rose); background: var(--rose-soft); border-color: rgba(244,63,94,0.28); }
+    .pill-MODIFIED { color: var(--violet); background: var(--violet-soft); border-color: rgba(167,139,250,0.28); }
+    .pill-UNCHANGED, .pill-UNKNOWN { color: var(--muted); background: var(--surface-3); border-color: var(--border); }
+    .pill-link { cursor: pointer; }
+    .pill-link:hover { border-color: var(--accent); color: var(--accent); }
 
-    /* Evidence & diff items */
-    .stack { display: grid; gap: 12px; }
-    .ev-item {
-      border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-      background: var(--surface-2); transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    /* Evidence & diff cards */
+    .stack { display: grid; gap: 10px; }
+    .ev-card {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 14px; background: var(--surface-2);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .ev-item.highlight {
-      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
-    }
-    .ev-item.type-ADDED { border-left: 3px solid var(--green); }
-    .ev-item.type-REMOVED { border-left: 3px solid var(--red); }
-    .ev-item.type-MODIFIED { border-left: 3px solid var(--accent-2); }
+    .ev-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .ev-card.type-ADDED { border-left: 3px solid var(--emerald); }
+    .ev-card.type-REMOVED { border-left: 3px solid var(--rose); }
+    .ev-card.type-MODIFIED { border-left: 3px solid var(--violet); }
     .ev-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 10px;
+      gap: 8px; margin-bottom: 8px;
     }
-    .ev-meta { color: var(--muted); font-size: 0.79rem; font-family: "JetBrains Mono", monospace; }
+    .mono { font-family: var(--mono); }
+    .meta { color: var(--muted); font-size: 0.75rem; font-family: var(--mono); }
+    .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 6px; }
     pre {
-      margin: 6px 0 0; padding: 11px 13px; border-radius: 9px;
-      background: rgba(7, 11, 20, 0.85); border: 1px solid rgba(148, 163, 184, 0.12);
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.79rem; color: #dbe7f8; line-height: 1.5;
-      white-space: pre-wrap; word-break: break-word; overflow-x: auto; max-height: 280px;
+      margin: 5px 0 0; padding: 10px 12px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.76rem; color: var(--text-2);
+      line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
     }
-    .side-label { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
 
-    .hidden { display: none !important; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
     .spinner {
-      width: 14px; height: 14px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.25); border-top-color: currentColor;
+      width: 12px; height: 12px; border-radius: 50%;
+      border: 2px solid var(--border-hover); border-top-color: currentColor;
       animation: spin 0.7s linear infinite; display: inline-block;
     }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
 
-    footer {
-      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
-      color: var(--faint); font-size: 0.8rem;
-    }
-    footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--accent); }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (max-width: 640px) {
+    /* Mobile top nav */
+    .mobile-tabs { display: none; gap: 6px; padding: 10px 16px 0; overflow-x: auto; }
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .mobile-tabs { display: flex; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
       .kv-row { grid-template-columns: 1fr; gap: 4px; }
-      .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-      .tab { text-align: center; padding: 9px 8px; font-size: 0.8rem; }
+      .content { padding: 16px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
-  <div class="backdrop"></div>
-  <div class="container">
-    <header>
+  <div class="shell">
+    <!-- Persistent Sidebar -->
+    <aside class="sidebar">
       <div class="brand">
-        <div class="logo" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M5 7h14M5 12h8M5 17h11" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="18" cy="12" r="2.6" fill="#34d399"/>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7h16M4 12h9M4 17h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="18.5" cy="12" r="2.7" fill="#10b981"/>
           </svg>
         </div>
         <div>
-          <h1>Veri<span class="grad">Diff</span>-RAG</h1>
-          <p class="subtitle">Deterministic Diff-Indexed Bitemporal Retrieval &amp; Gemini-Powered Structured Q&amp;A</p>
-        </div>
-      </div>
-      <div class="badges" id="statsBadges">
-        <span class="badge"><span class="spinner"></span> Loading index…</span>
-      </div>
-    </header>
-
-    <nav class="tabs" role="tablist" aria-label="Workspace views">
-      <button class="tab active" role="tab" aria-selected="true" onclick="showTab('qa', this)">Ask &amp; Verify</button>
-      <button class="tab" role="tab" aria-selected="false" onclick="showTab('diff', this)">Repo Diff Explorer</button>
-      <button class="tab" role="tab" aria-selected="false" onclick="showTab('sandbox', this)">Live Diff Sandbox</button>
-    </nav>
-
-    <!-- Tab 1: Ask & Verify -->
-    <section id="tab-qa">
-      <div class="card">
-        <div class="muted" style="margin-bottom:10px;">Try a real evolving-documentation query:</div>
-        <div class="samples">
-          <button class="chip" type="button" onclick="loadSample('django_cur')">Django 5.2 (current)</button>
-          <button class="chip" type="button" onclick="loadSample('django_hist')">Django 4.2 (historical)</button>
-          <button class="chip" type="button" onclick="loadSample('django_imp')">Django 5.0→5.2 (change)</button>
-          <button class="chip" type="button" onclick="loadSample('flask_imp')">Flask 3.0→3.1 (change)</button>
-          <button class="chip" type="button" onclick="loadSample('celery_imp')">Celery 5.2→5.3 (held-out)</button>
-          <button class="chip" type="button" onclick="loadSample('numpy_imp')">NumPy 1.26→2.0 (held-out)</button>
-        </div>
-
-        <label for="qInput">Question</label>
-        <input id="qInput" type="text" placeholder="Ask about a current, historical, or changed fact across documentation versions…" onkeydown="if(event.key==='Enter') runQuery()" />
-
-        <div class="grid-3">
-          <div>
-            <label for="qCat">Category</label>
-            <select id="qCat">
-              <option value="current">current</option>
-              <option value="historical">historical</option>
-              <option value="implicit_change">implicit_change</option>
-            </select>
-          </div>
-          <div>
-            <label for="qDoc">Document (optional)</label>
-            <select id="qDoc"><option value="">All 6 indexed repos</option></select>
-          </div>
-          <div>
-            <label for="qAsOf">As-of Valid Time (ISO-8601, optional)</label>
-            <input id="qAsOf" type="text" placeholder="e.g. 2023-04-03T08:24:35Z" />
-          </div>
-        </div>
-
-        <div class="actions">
-          <button class="btn-primary" id="askBtn" type="button" onclick="runQuery()">Run Bitemporal Retrieval</button>
-          <label class="toggle">
-            <input type="checkbox" id="useLlm" checked />
-            Generate structured answer with Gemini API
-          </label>
+          <div class="brand-name">VeriDiff-RAG</div>
+          <div class="brand-sub">bitemporal engine</div>
         </div>
       </div>
 
-      <div id="qaResult"></div>
-    </section>
+      <div class="nav-label">Workspace</div>
+      <button class="nav-btn active" data-nav="qa" onclick="showTab('qa')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        Ask &amp; Verify
+      </button>
+      <button class="nav-btn" data-nav="diff" onclick="showTab('diff')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v12M18 9v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><path d="M6 9h9"/></svg>
+        Repo Diff Explorer
+      </button>
+      <button class="nav-btn" data-nav="sandbox" onclick="showTab('sandbox')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13 6l-2 12"/></svg>
+        Live Diff Sandbox
+      </button>
 
-    <!-- Tab 2: Repo Diff Explorer -->
-    <section id="tab-diff" class="hidden">
-      <div class="card">
-        <div class="grid-2" style="grid-template-columns:minmax(240px, 1fr);">
-          <div>
-            <label for="diffDoc">Select Repository Document</label>
+      <div class="nav-label" style="margin-top:12px;">Indexed Corpus</div>
+      <div class="repo-list" id="sidebarRepos">
+        <div class="muted" style="padding:4px 10px;font-size:0.76rem;">Loading…</div>
+      </div>
+
+      <div class="sidebar-foot">
+        <a class="foot-link" href="https://github.com/manbhavsingh/veridiff-rag" target="_blank" rel="noopener">
+          <span>GitHub</span><span class="mono">↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main">
+      <header class="topbar">
+        <div class="crumb">
+          <span class="root">VeriDiff-RAG</span>
+          <span class="sep">/</span>
+          <span id="viewTitle">Ask &amp; Verify</span>
+        </div>
+        <div class="topbar-right">
+          <span class="status-chip" id="llmChip"><span class="spinner"></span> Connecting</span>
+          <button class="icon-btn" type="button" onclick="toggleTheme()" title="Toggle dark/light theme" aria-label="Toggle theme">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="mobile-tabs">
+        <button class="nav-btn active" data-nav="qa" onclick="showTab('qa')">Ask &amp; Verify</button>
+        <button class="nav-btn" data-nav="diff" onclick="showTab('diff')">Diff Explorer</button>
+        <button class="nav-btn" data-nav="sandbox" onclick="showTab('sandbox')">Sandbox</button>
+      </div>
+
+      <main class="content">
+        <!-- Bento KPI Strip -->
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Documents</div>
+            <div class="kpi-val" id="kpiDocs">—</div>
+            <div class="kpi-foot">3 dev · 3 held-out</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Immutable Versions</div>
+            <div class="kpi-val" id="kpiVers">—</div>
+            <div class="kpi-foot">bitemporal lineage</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Section Chunks</div>
+            <div class="kpi-val" id="kpiChunks">—</div>
+            <div class="kpi-foot">SQLite FTS5 / BM25</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Materialized Deltas</div>
+            <div class="kpi-val" id="kpiDeltas">—</div>
+            <div class="kpi-foot">ADDED · REMOVED · MOD</div>
+          </div>
+        </div>
+
+        <!-- Tab 1: Ask & Verify -->
+        <section id="tab-qa">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Query evolving documentation</span>
+              <span class="meta" id="queryMeta">as-of bitemporal lookup</span>
+            </div>
+            <div class="samples">
+              <button class="chip" type="button" onclick="loadSample('django_cur')">Django 5.2 · current</button>
+              <button class="chip" type="button" onclick="loadSample('django_hist')">Django 4.2 · historical</button>
+              <button class="chip" type="button" onclick="loadSample('django_imp')">Django 5.0→5.2 · change</button>
+              <button class="chip" type="button" onclick="loadSample('flask_imp')">Flask 3.0→3.1 · change</button>
+              <button class="chip" type="button" onclick="loadSample('celery_imp')">Celery 5.2→5.3 · held-out</button>
+              <button class="chip" type="button" onclick="loadSample('numpy_imp')">NumPy 1.26→2.0 · held-out</button>
+            </div>
+
+            <label class="field" for="qInput">Question</label>
+            <div class="query-bar">
+              <input id="qInput" type="text" style="padding-right:54px;" placeholder="Ask about a current, historical, or changed fact across versions…" onkeydown="if(event.key==='Enter') runQuery()" />
+              <span class="kbd">⌘K</span>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label class="field" for="qCat">Category</label>
+                <select id="qCat">
+                  <option value="current">current</option>
+                  <option value="historical">historical</option>
+                  <option value="implicit_change">implicit_change</option>
+                </select>
+              </div>
+              <div>
+                <label class="field" for="qDoc">Document (optional)</label>
+                <select id="qDoc"><option value="">All 6 indexed repos</option></select>
+              </div>
+              <div>
+                <label class="field" for="qAsOf">As-of Valid Time (ISO-8601)</label>
+                <input id="qAsOf" type="text" placeholder="e.g. 2023-04-03T08:24:35Z" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <label class="toggle">
+                <input type="checkbox" id="useLlm" checked />
+                Generate structured answer with Gemini API
+              </label>
+              <button class="btn-primary" id="askBtn" type="button" onclick="runQuery()">Run Bitemporal Retrieval</button>
+            </div>
+          </div>
+          <div id="qaResult"></div>
+        </section>
+
+        <!-- Tab 2: Repo Diff Explorer -->
+        <section id="tab-diff" class="hidden">
+          <div class="panel">
+            <label class="field" for="diffDoc">Select Repository Document</label>
             <select id="diffDoc" onchange="loadDiffs()">
               <option value="">Loading repositories…</option>
             </select>
           </div>
-        </div>
-      </div>
-      <div id="diffOutput"></div>
-    </section>
+          <div id="diffOutput"></div>
+        </section>
 
-    <!-- Tab 3: Live Diff Sandbox -->
-    <section id="tab-sandbox" class="hidden">
-      <div class="card">
-        <div class="grid-2">
-          <div>
-            <label for="oldText">Version 1 (Markdown or reST)</label>
-            <textarea id="oldText"># API Config
+        <!-- Tab 3: Live Diff Sandbox -->
+        <section id="tab-sandbox" class="hidden">
+          <div class="panel">
+            <div class="grid-2">
+              <div>
+                <label class="field" for="oldText">Version 1 (Markdown or reST)</label>
+                <textarea id="oldText"># API Config
 
 Use timeout=30 by default.
 
 ## Legacy Option
 
 `enable_cache=True` is deprecated.</textarea>
-          </div>
-          <div>
-            <label for="newText">Version 2 (Markdown or reST)</label>
-            <textarea id="newText"># API Config
+              </div>
+              <div>
+                <label class="field" for="newText">Version 2 (Markdown or reST)</label>
+                <textarea id="newText"># API Config
 
 Use timeout=60 by default.
 
 ## Retry Control
 
 Use `dont_autoretry_for` to exclude exceptions.</textarea>
+              </div>
+            </div>
+            <div class="actions">
+              <span class="meta">Exact character offsets [start, end) · Myers line diff</span>
+              <button class="btn-primary" id="sandboxBtn" type="button" onclick="runSandbox()">Compute Deterministic Diff</button>
+            </div>
           </div>
-        </div>
-        <div class="actions">
-          <button class="btn-primary" id="sandboxBtn" type="button" onclick="runSandbox()">Compute Deterministic Diff</button>
-        </div>
-      </div>
-      <div id="sandboxOutput"></div>
-    </section>
-
-    <footer>
-      <span>VeriDiff-RAG · Deterministic bitemporal retrieval over evolving documentation</span>
-      <a href="https://github.com/manbhavsingh/veridiff-rag" target="_blank" rel="noopener">GitHub Repository ↗</a>
-    </footer>
+          <div id="sandboxOutput"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script>
+    const VIEW_TITLES = { qa: "Ask & Verify", diff: "Repo Diff Explorer", sandbox: "Live Diff Sandbox" };
     const SAMPLES = {
-      django_cur: {
-        q: "In Django 5.2, what does the URL dispatcher documentation say about overriding existing converters with register_converter()?",
-        cat: "current", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z"
-      },
-      django_hist: {
-        q: "In Django 4.2, how does the URL dispatcher documentation say to register a custom path converter?",
-        cat: "historical", doc: "django_url_dispatch", asof: "2023-04-03T08:24:35Z"
-      },
-      django_imp: {
-        q: "What deprecation concerning custom URL converters appears by Django 5.2 compared with 5.0?",
-        cat: "implicit_change", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z"
-      },
-      flask_imp: {
-        q: "How did the quickstart template-context keyword change between Flask 3.0.0 and 3.1.0?",
-        cat: "implicit_change", doc: "flask_quickstart_templates", asof: "2024-11-13T18:29:05Z"
-      },
-      celery_imp: {
-        q: "What new exception-based autoretry control was documented in Celery 5.3.0 compared with 5.2.0?",
-        cat: "implicit_change", doc: "celery_task_retry_options", asof: "2023-06-06T06:02:33Z"
-      },
-      numpy_imp: {
-        q: "What statement about row_stack was removed from the NumPy quickstart by version 2.0.0?",
-        cat: "implicit_change", doc: "numpy_quickstart_arrays", asof: "2024-06-15T18:09:52Z"
-      }
+      django_cur: { q: "In Django 5.2, what does the URL dispatcher documentation say about overriding existing converters with register_converter()?", cat: "current", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z" },
+      django_hist: { q: "In Django 4.2, how does the URL dispatcher documentation say to register a custom path converter?", cat: "historical", doc: "django_url_dispatch", asof: "2023-04-03T08:24:35Z" },
+      django_imp: { q: "What deprecation concerning custom URL converters appears by Django 5.2 compared with 5.0?", cat: "implicit_change", doc: "django_url_dispatch", asof: "2025-04-02T12:56:34Z" },
+      flask_imp: { q: "How did the quickstart template-context keyword change between Flask 3.0.0 and 3.1.0?", cat: "implicit_change", doc: "flask_quickstart_templates", asof: "2024-11-13T18:29:05Z" },
+      celery_imp: { q: "What new exception-based autoretry control was documented in Celery 5.3.0 compared with 5.2.0?", cat: "implicit_change", doc: "celery_task_retry_options", asof: "2023-06-06T06:02:33Z" },
+      numpy_imp: { q: "What statement about row_stack was removed from the NumPy quickstart by version 2.0.0?", cat: "implicit_change", doc: "numpy_quickstart_arrays", asof: "2024-06-15T18:09:52Z" }
     };
 
     let lastAnswerJson = "";
     let docsLoaded = false;
 
     function esc(s) {
-      return String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function showTab(name, btn) {
-      ["qa", "diff", "sandbox"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
-      });
-      document.querySelectorAll(".tab").forEach(b => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-      btn.classList.add("active");
-      btn.setAttribute("aria-selected", "true");
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+    }
+
+    function showTab(name) {
+      ["qa", "diff", "sandbox"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+      document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("active", el.dataset.nav === name));
+      document.getElementById("viewTitle").textContent = VIEW_TITLES[name] || name;
       if (name === "diff" && docsLoaded) loadDiffs();
+    }
+
+    function jumpToRepo(docId) {
+      showTab("diff");
+      const sel = document.getElementById("diffDoc");
+      sel.value = docId;
+      loadDiffs();
     }
 
     function loadSample(key) {
       const s = SAMPLES[key];
+      showTab("qa");
       document.getElementById("qInput").value = s.q;
       document.getElementById("qCat").value = s.cat;
       document.getElementById("qDoc").value = s.doc;
@@ -461,7 +607,7 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("highlight");
-      setTimeout(() => el.classList.remove("highlight"), 1600);
+      setTimeout(() => el.classList.remove("highlight"), 1500);
     }
 
     function copyAnswerJson(btn) {
@@ -473,10 +619,17 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
       });
     }
 
+    document.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        showTab("qa");
+        document.getElementById("qInput").focus();
+      }
+    });
+
     async function init(retry = 0) {
-      const badges = document.getElementById("statsBadges");
+      const llmChip = document.getElementById("llmChip");
       try {
-        // Sequential warmup prevents concurrent SQLite cold-start races on serverless
         const hRes = await fetch("/api/health");
         if (!hRes.ok) throw new Error(`health HTTP ${hRes.status}`);
         const h = await hRes.json();
@@ -486,33 +639,48 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
         const d = await dRes.json();
 
         const st = h.index_stats || {};
-        const llmBadge = h.llm_enabled
-          ? `<span class="badge ok"><span class="dot"></span>Gemini Ready (${esc(h.llm_model)})</span>`
-          : `<span class="badge warn"><span class="dot"></span>Evidence-Only Mode</span>`;
+        document.getElementById("kpiDocs").textContent = st.documents ?? "0";
+        document.getElementById("kpiVers").textContent = st.versions ?? "0";
+        document.getElementById("kpiChunks").textContent = st.chunks ?? "0";
+        document.getElementById("kpiDeltas").textContent = st.deltas ?? "0";
 
-        badges.innerHTML = `
-          <span class="badge"><span class="dot" style="background:var(--accent)"></span>${st.documents ?? 0} docs · ${st.versions ?? 0} versions</span>
-          <span class="badge"><span class="dot" style="background:var(--accent-2)"></span>${st.chunks ?? 0} chunks · ${st.deltas ?? 0} deltas</span>
-          ${llmBadge}
-        `;
+        if (h.llm_enabled) {
+          llmChip.className = "status-chip ok";
+          llmChip.innerHTML = `<span class="dot"></span>${esc(h.llm_model)}`;
+        } else {
+          llmChip.className = "status-chip warn";
+          llmChip.innerHTML = `<span class="dot"></span>Evidence-only`;
+        }
 
         const qDoc = document.getElementById("qDoc");
         const dDoc = document.getElementById("diffDoc");
+        const sb = document.getElementById("sidebarRepos");
         qDoc.innerHTML = `<option value="">All 6 indexed repos</option>`;
         dDoc.innerHTML = "";
+        sb.innerHTML = "";
+
         (d.documents || []).forEach(doc => {
-          const versions = (doc.versions || []).map(v => v.version_label).join(", ");
-          const label = `${doc.project} (${doc.split}) — ${versions}`;
+          const vers = (doc.versions || []).map(v => v.version_label).join(", ");
+          const label = `${doc.project} (${doc.split}) — ${vers}`;
           qDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
           dDoc.insertAdjacentHTML("beforeend", `<option value="${esc(doc.doc_id)}">${esc(label)}</option>`);
+          const tag = doc.split === "held_out" ? "HELD" : "DEV";
+          sb.insertAdjacentHTML("beforeend", `
+            <button type="button" class="repo-item" onclick="jumpToRepo('${esc(doc.doc_id)}')">
+              <span>${esc(doc.project)}</span>
+              <span class="split-tag split-${esc(doc.split)}">${tag}</span>
+            </button>
+          `);
         });
         docsLoaded = (d.documents || []).length > 0;
       } catch (err) {
         if (retry < 3) {
-          badges.innerHTML = `<span class="badge warn"><span class="spinner"></span> Warming up backend… (${retry + 1}/3)</span>`;
+          llmChip.className = "status-chip warn";
+          llmChip.innerHTML = `<span class="spinner"></span> Warming (${retry + 1}/3)`;
           setTimeout(() => init(retry + 1), 1500);
         } else {
-          badges.innerHTML = `<span class="badge err"><span class="dot"></span>API error: ${esc(err.message)}</span>`;
+          llmChip.className = "status-chip err";
+          llmChip.innerHTML = `<span class="dot"></span>API offline`;
           document.getElementById("diffDoc").innerHTML = `<option value="">Failed to load repositories</option>`;
         }
       }
@@ -525,7 +693,7 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
       const out = document.getElementById("qaResult");
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner"></span> Running…`;
-      out.innerHTML = `<div class="card muted"><span class="spinner"></span> Running bitemporal FTS5 retrieval &amp; verification…</div>`;
+      out.innerHTML = `<div class="panel muted"><span class="spinner"></span> Running bitemporal FTS5 retrieval &amp; verification…</div>`;
       try {
         const res = await fetch("/api/query", {
           method: "POST",
@@ -542,18 +710,17 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
         renderQueryResult(data);
       } catch (err) {
-        out.innerHTML = `<div class="card" style="border-color:rgba(248,113,113,0.45);color:#fca5a5;">Error: ${esc(err.message)}</div>`;
+        out.innerHTML = `<div class="panel" style="border-color:rgba(244,63,94,0.4);color:var(--rose);">Error: ${esc(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Run Bitemporal Retrieval";
       }
     }
 
-    function renderVal(val) {
-      if (val === null || val === undefined || val === "") {
-        return `<div class="kv-val null-val">null</div>`;
-      }
-      return `<div class="kv-val">${esc(val)}</div>`;
+    function valCell(v) {
+      return (v === null || v === undefined || v === "")
+        ? `<div class="kv-val null-val">null</div>`
+        : `<div class="kv-val">${esc(v)}</div>`;
     }
 
     function renderQueryResult(data) {
@@ -561,61 +728,66 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
       if (data.answer) {
         lastAnswerJson = JSON.stringify(data.answer, null, 2);
         const vOk = Boolean(data.validation && data.validation.valid);
-        const badge = vOk
-          ? `<span class="badge ok"><span class="dot"></span>STRICT VALID ✓</span>`
-          : `<span class="badge warn"><span class="dot"></span>${esc(data.llm_status)}</span>`;
+        const stChip = vOk
+          ? `<span class="status-chip ok"><span class="dot"></span>STRICT VALID</span>`
+          : `<span class="status-chip warn"><span class="dot"></span>${esc(data.llm_status)}</span>`;
         const eids = (data.answer.evidence_ids || []).map(id =>
           `<button type="button" class="pill pill-PRESENT pill-link" onclick="highlightEvidence('${esc(id)}')">${esc(id)} ↓</button>`
         ).join("");
-
         html += `
-          <div class="card">
-            <div class="card-title">
-              <span>Structured Answer (${esc(data.llm_model || "Gemini")})</span>
-              <div class="badges">
-                ${badge}
-                <span class="badge">${data.retrieval_ms}ms ret · ${data.llm_ms ?? "—"}ms LLM</span>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Structured Answer · <span class="mono" style="color:var(--muted);font-weight:500;">${esc(data.llm_model || "gemini")}</span></span>
+              <div class="topbar-right">
+                ${stChip}
+                <span class="status-chip">${data.retrieval_ms}ms ret · ${data.llm_ms ?? "—"}ms llm</span>
                 <button type="button" class="btn-ghost" onclick="copyAnswerJson(this)">Copy JSON</button>
               </div>
             </div>
-            <div class="answer-grid">
-              <div class="kv-row"><div class="kv-key">change</div>${renderVal(data.answer.change)}</div>
-              <div class="kv-row"><div class="kv-key">before</div>${renderVal(data.answer.before)}</div>
-              <div class="kv-row"><div class="kv-key">after</div>${renderVal(data.answer.after)}</div>
-              <div class="kv-row"><div class="kv-key">effective_version</div><div class="kv-val"><code style="font-family:'JetBrains Mono',monospace;color:var(--accent);">${esc(data.answer.effective_version ?? "null")}</code></div></div>
+            <div class="kv-table">
+              <div class="kv-row"><div class="kv-key">change</div>${valCell(data.answer.change)}</div>
+              <div class="kv-row"><div class="kv-key">before</div>${valCell(data.answer.before)}</div>
+              <div class="kv-row"><div class="kv-key">after</div>${valCell(data.answer.after)}</div>
+              <div class="kv-row"><div class="kv-key">effective_version</div><div class="kv-val mono" style="color:var(--accent);">${esc(data.answer.effective_version ?? "null")}</div></div>
               <div class="kv-row"><div class="kv-key">evidence_ids</div><div class="kv-val">${eids || `<span class="null-val">[]</span>`}</div></div>
             </div>
           </div>`;
       } else {
         lastAnswerJson = "";
         html += `
-          <div class="card">
-            <div class="badges">
-              <span class="badge warn"><span class="dot"></span>LLM: ${esc(data.llm_status)}</span>
-              <span class="badge">Retrieval: ${data.retrieval_ms}ms</span>
+          <div class="panel">
+            <div class="topbar-right" style="justify-content:flex-start;">
+              <span class="status-chip warn"><span class="dot"></span>${esc(data.llm_status)}</span>
+              <span class="status-chip">retrieval ${data.retrieval_ms}ms</span>
             </div>
             <p class="muted" style="margin:10px 0 0;">Showing verified bitemporal evidence directly from VeriDiff-RAG SQLite/FTS5.</p>
           </div>`;
       }
 
-      html += `<div class="card"><div class="card-title"><span>Retrieved Evidence &amp; Provenance (${(data.evidence || []).length})</span><span class="muted">as of ${esc(data.target_valid_time)}</span></div><div class="stack">`;
+      html += `<div class="panel"><div class="panel-head"><span class="panel-title">Retrieved Evidence &amp; Provenance (${(data.evidence || []).length})</span><span class="meta">as of ${esc(data.target_valid_time)}</span></div><div class="stack">`;
       for (const ev of (data.evidence || [])) {
+        const isDelta = ev.change_type !== "UNCHANGED";
         html += `
-          <div class="ev-item type-${esc(ev.change_type)}" id="ev-card-${esc(ev.evidence_id)}">
+          <div class="ev-card type-${esc(ev.change_type)}" id="ev-card-${esc(ev.evidence_id)}">
             <div class="ev-head">
               <div>
                 <span class="pill pill-${esc(ev.change_type)}">${esc(ev.evidence_id)} · ${esc(ev.change_type)}</span>
-                <strong>${esc(ev.document_id)}</strong>
-                <span class="ev-meta">(${esc(ev.from_version_label)} → ${esc(ev.to_version_label)})</span>
+                <strong style="font-size:0.86rem;">${esc(ev.document_id)}</strong>
+                <span class="meta"> (${esc(ev.from_version_label)} → ${esc(ev.to_version_label)})</span>
               </div>
-              <span class="ev-meta">${esc(ev.section_path || "")}</span>
+              <span class="meta">${esc(ev.section_path || "")}</span>
             </div>
-            ${ev.change_type !== "UNCHANGED" ? `
-              <div class="side-label"><span class="pill pill-${esc(ev.before_status)}">BEFORE: ${esc(ev.before_status)}</span></div>
-              ${ev.before_text ? `<pre>${esc(ev.before_text)}</pre>` : ""}
-            ` : ""}
-            <div class="side-label"><span class="pill pill-${esc(ev.after_status)}">AFTER (${esc(ev.to_version_label)}): ${esc(ev.after_status)}</span></div>
-            ${ev.after_text ? `<pre>${esc(ev.after_text)}</pre>` : ""}
+            <div class="${isDelta ? 'sides' : ''}">
+              ${isDelta ? `
+                <div>
+                  <span class="pill pill-${esc(ev.before_status)}">BEFORE · ${esc(ev.before_status)}</span>
+                  ${ev.before_text ? `<pre>${esc(ev.before_text)}</pre>` : ""}
+                </div>` : ""}
+              <div>
+                <span class="pill pill-${esc(ev.after_status)}">AFTER (${esc(ev.to_version_label)}) · ${esc(ev.after_status)}</span>
+                ${ev.after_text ? `<pre>${esc(ev.after_text)}</pre>` : ""}
+              </div>
+            </div>
           </div>`;
       }
       html += `</div></div>`;
@@ -626,27 +798,29 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
       const docId = document.getElementById("diffDoc").value;
       const out = document.getElementById("diffOutput");
       if (!docId) return;
-      out.innerHTML = `<div class="card muted"><span class="spinner"></span> Loading materialized diffs…</div>`;
+      out.innerHTML = `<div class="panel muted"><span class="spinner"></span> Loading materialized deltas…</div>`;
       try {
         const res = await fetch(`/api/diff?doc_id=${encodeURIComponent(docId)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        let html = `<div class="card"><div class="card-title"><span>${esc(data.project)} — ${data.count} materialized deltas</span></div><div class="stack">`;
+        let html = `<div class="panel"><div class="panel-head"><span class="panel-title">${esc(data.project)} — ${data.count} materialized deltas</span></div><div class="stack">`;
         for (const d of (data.deltas || [])) {
           html += `
-            <div class="ev-item type-${esc(d.change_type)}">
+            <div class="ev-card type-${esc(d.change_type)}">
               <div class="ev-head">
-                <div><span class="pill pill-${esc(d.change_type)}">${esc(d.change_type)}</span><strong>${esc(d.from_version)} → ${esc(d.to_version)}</strong></div>
-                <span class="ev-meta">${esc(d.section_path || "")}</span>
+                <div><span class="pill pill-${esc(d.change_type)}">${esc(d.change_type)}</span><strong class="mono" style="font-size:0.84rem;">${esc(d.from_version)} → ${esc(d.to_version)}</strong></div>
+                <span class="meta">${esc(d.section_path || "")}</span>
               </div>
-              ${d.old_text ? `<div class="side-label">Old</div><pre>${esc(d.old_text.slice(0, 1200))}</pre>` : ""}
-              ${d.new_text ? `<div class="side-label">New</div><pre>${esc(d.new_text.slice(0, 1200))}</pre>` : ""}
+              <div class="sides">
+                ${d.old_text ? `<div><span class="meta">Old</span><pre>${esc(d.old_text.slice(0, 1200))}</pre></div>` : ""}
+                ${d.new_text ? `<div><span class="meta">New</span><pre>${esc(d.new_text.slice(0, 1200))}</pre></div>` : ""}
+              </div>
             </div>`;
         }
         html += `</div></div>`;
         out.innerHTML = html;
       } catch (err) {
-        out.innerHTML = `<div class="card" style="color:#fca5a5;">Error loading diffs: ${esc(err.message)}</div>`;
+        out.innerHTML = `<div class="panel" style="color:var(--rose);">Error loading diffs: ${esc(err.message)}</div>`;
       }
     }
 
@@ -666,22 +840,24 @@ Use `dont_autoretry_for` to exclude exceptions.</textarea>
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        let html = `<div class="card"><div class="card-title"><span>${data.count} structural delta(s) detected</span></div><div class="stack">`;
+        let html = `<div class="panel"><div class="panel-head"><span class="panel-title">${data.count} structural delta(s) detected</span></div><div class="stack">`;
         for (const d of (data.deltas || [])) {
           html += `
-            <div class="ev-item type-${esc(d.change_type)}">
+            <div class="ev-card type-${esc(d.change_type)}">
               <div class="ev-head">
                 <span class="pill pill-${esc(d.change_type)}">${esc(d.change_type)}</span>
-                <span class="ev-meta">${esc(d.section_path || "")}</span>
+                <span class="meta">${esc(d.section_path || "")}</span>
               </div>
-              ${d.old_text ? `<div class="side-label">Old [${d.old_start}:${d.old_end})</div><pre>${esc(d.old_text)}</pre>` : ""}
-              ${d.new_text ? `<div class="side-label">New [${d.new_start}:${d.new_end})</div><pre>${esc(d.new_text)}</pre>` : ""}
+              <div class="sides">
+                ${d.old_text ? `<div><span class="meta">Old [${d.old_start}:${d.old_end})</span><pre>${esc(d.old_text)}</pre></div>` : ""}
+                ${d.new_text ? `<div><span class="meta">New [${d.new_start}:${d.new_end})</span><pre>${esc(d.new_text)}</pre></div>` : ""}
+              </div>
             </div>`;
         }
         html += `</div></div>`;
         out.innerHTML = html;
       } catch (err) {
-        out.innerHTML = `<div class="card" style="color:#fca5a5;">Error: ${esc(err.message)}</div>`;
+        out.innerHTML = `<div class="panel" style="color:var(--rose);">Error: ${esc(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Compute Deterministic Diff";
