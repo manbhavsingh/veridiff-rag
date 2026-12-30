@@ -31,15 +31,15 @@ const PAGES = [
 export function WorkspaceLinks() {
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <p className="mono text-xs uppercase tracking-wider text-accent">Workspace</p>
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Explore the system</h2>
+      <div className="flex flex-col gap-4">
+        <p className="eyebrow">Workspace</p>
+        <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-fg">Explore the system</h2>
       </div>
 
       <div className="grid md:grid-cols-2 gap-3">
         {PAGES.map(({ href, title, desc, icon: Icon }) => (
-          <Link key={href} href={href} className="card card-hover group p-5 flex items-start gap-4">
-            <span className="w-9 h-9 shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface-2)] grid place-items-center text-[var(--text-2)] group-hover:text-accent group-hover:border-accent/40 transition">
+          <Link key={href} href={href} className="card card-hover group p-6 flex items-start gap-4">
+            <span className="w-10 h-10 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] grid place-items-center text-[var(--text-2)] group-hover:text-accent group-hover:border-accent/40 transition">
               <Icon className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="flex flex-col gap-1 min-w-0 flex-1">
@@ -56,9 +56,9 @@ export function WorkspaceLinks() {
         ))}
       </div>
 
-      <div className="card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="card card-glow p-7 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex gap-4 max-w-2xl">
-          <span className="w-9 h-9 shrink-0 rounded-md bg-accent/10 text-accent grid place-items-center">
+          <span className="w-10 h-10 shrink-0 rounded-xl bg-accent/10 text-accent grid place-items-center">
             <BarChart3 className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="flex flex-col gap-1.5">
@@ -73,7 +73,7 @@ export function WorkspaceLinks() {
         </div>
         <Link
           href="/benchmarks"
-          className="btn-brand shrink-0 inline-flex items-center gap-2 h-11 px-5 rounded-md text-sm font-semibold"
+          className="btn-brand shrink-0 inline-flex items-center gap-2 h-11 px-5 rounded-full text-sm font-semibold"
         >
           Benchmarks Lab
           <ArrowRight className="w-4 h-4" aria-hidden="true" />

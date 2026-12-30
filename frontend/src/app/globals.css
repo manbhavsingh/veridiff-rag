@@ -1,53 +1,57 @@
 @import "tailwindcss";
 
 /*
-  VeriDiff design system
-  Neutrals: paper / surface / ink. Primary: cobalt.
+  VeriDiff design system — "lab instrument"
+  Neutrals: ink / surface / paper. Primary: cobalt.
   Semantic accents borrow from diff vernacular: added (green), removed (red), unknown (ochre).
 */
 
 :root,
 html[data-theme="light"] {
-  --bg: #f3f4f2;
-  --bg-elevated: #ebece9;
+  --bg: #f4f5f7;
+  --bg-elevated: #eceef1;
   --surface: #ffffff;
-  --surface-2: #f7f8f6;
-  --border: #dfe1dc;
-  --border-strong: #c7cac3;
-  --text: #15181c;
-  --text-2: #3d434b;
-  --muted: #646b74;
-  --faint: #8c929a;
+  --surface-2: #f7f8fa;
+  --border: #e2e5ea;
+  --border-strong: #cdd2da;
+  --text: #0e1116;
+  --text-2: #3a414c;
+  --muted: #5f6774;
+  --faint: #8b929d;
   --accent: #2547d0;
   --accent-ink: #ffffff;
   --added: #1a7f37;
   --removed: #c62a2f;
   --unknown: #9a6700;
-  --grid-line: rgba(21, 24, 28, 0.045);
-  --card-shadow: 0 1px 0 rgba(21, 24, 28, 0.04), 0 8px 24px -16px rgba(21, 24, 28, 0.18);
-  --header-bg: rgba(243, 244, 242, 0.85);
+  --grid-line: rgba(14, 17, 22, 0.07);
+  --highlight: rgba(255, 255, 255, 0.9);
+  --card-shadow: 0 1px 2px rgba(14, 17, 22, 0.04), 0 12px 32px -18px rgba(14, 17, 22, 0.22);
+  --glow: 0 30px 80px -30px rgba(37, 71, 208, 0.35);
+  --header-bg: rgba(255, 255, 255, 0.72);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --bg: #0f1113;
-  --bg-elevated: #15181b;
-  --surface: #181b1f;
-  --surface-2: #1e2226;
-  --border: #2a2f35;
-  --border-strong: #3a4048;
-  --text: #e9ebee;
-  --text-2: #c2c7ce;
-  --muted: #8d949d;
-  --faint: #636a73;
-  --accent: #8ea6ff;
-  --accent-ink: #0f1113;
+  --bg: #0a0c10;
+  --bg-elevated: #0f1218;
+  --surface: #12151c;
+  --surface-2: #171b23;
+  --border: #232833;
+  --border-strong: #333a47;
+  --text: #edf0f5;
+  --text-2: #c3c9d3;
+  --muted: #8a93a1;
+  --faint: #5d6573;
+  --accent: #8aa2ff;
+  --accent-ink: #0a0c10;
   --added: #4cc26a;
   --removed: #ff6b6b;
   --unknown: #e0b450;
-  --grid-line: rgba(233, 235, 238, 0.035);
-  --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 10px 30px -18px rgba(0, 0, 0, 0.7);
-  --header-bg: rgba(15, 17, 19, 0.85);
+  --grid-line: rgba(237, 240, 245, 0.06);
+  --highlight: rgba(255, 255, 255, 0.05);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -20px rgba(0, 0, 0, 0.8);
+  --glow: 0 40px 100px -40px rgba(138, 162, 255, 0.35);
+  --header-bg: rgba(18, 21, 28, 0.7);
   color-scheme: dark;
 }
 
@@ -56,8 +60,8 @@ html[data-theme="dark"] {
   so every page inherits the system without rewriting each class.
 */
 @theme inline {
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-fg: var(--text);
   --color-accent: var(--accent);
@@ -106,40 +110,57 @@ body {
   padding: 0;
   background-color: var(--bg);
   color: var(--text);
-  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+::selection {
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+/* Dot grid that fades out below the fold, like a lab notebook page. */
 .ruled {
+  position: relative;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-position: -1px -1px;
+}
+.ruled::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 900px;
+  pointer-events: none;
+  background-image: radial-gradient(var(--grid-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
 }
 
 .mono {
-  font-family: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--card-shadow);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 var(--highlight), var(--card-shadow);
+}
+
+.card-glow {
+  box-shadow: inset 0 1px 0 var(--highlight), var(--card-shadow), var(--glow);
 }
 
 .card-hover {
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 .card-hover:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--accent) 35%, var(--border));
+  transform: translateY(-2px);
 }
 
 .hero-surface,
@@ -150,6 +171,7 @@ body {
 .btn-brand {
   background: var(--accent);
   color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px -10px var(--accent);
   transition: filter 0.15s ease, transform 0.15s ease;
 }
 .btn-brand:hover {
@@ -157,6 +179,52 @@ body {
 }
 .btn-brand:active {
   transform: translateY(1px);
+}
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--highlight);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-ghost:hover {
+  background: var(--surface-2);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* Diff-styled inline edits inside headings */
+.del {
+  color: var(--removed);
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+  text-decoration-color: color-mix(in oklab, var(--removed) 70%, transparent);
+  opacity: 0.7;
+}
+.ins {
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  border-radius: 0.2em;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 :focus-visible {
@@ -167,20 +235,36 @@ body {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
   }
 }
 .rise {
-  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes scan {
+  0%,
+  100% {
+    left: 38%;
+  }
+  50% {
+    left: 70%;
+  }
+}
+.as-of-cursor {
+  animation: scan 7s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .card-hover,
+  .as-of-cursor,
   body {
     animation: none;
     transition: none;

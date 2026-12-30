@@ -22,7 +22,7 @@ function Wordmark() {
     <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="VeriDiff-RAG home">
       <span
         aria-hidden="true"
-        className="mono grid grid-cols-2 w-8 h-8 rounded-md overflow-hidden border border-[var(--border-strong)] text-[11px] font-semibold leading-none"
+        className="mono grid grid-cols-2 w-8 h-8 rounded-lg overflow-hidden border border-[var(--border-strong)] text-[11px] font-semibold leading-none"
       >
         <span className="grid place-items-center bg-removed/10 text-removed">−</span>
         <span className="grid place-items-center bg-added/10 text-added">+</span>
@@ -38,7 +38,7 @@ function Wordmark() {
 function HealthBadge({ health }: { health: HealthResponse | null }) {
   if (!health) {
     return (
-      <span className="hidden sm:inline-flex items-center gap-2 h-8 px-3 rounded-md border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--muted)]">
+      <span className="hidden sm:inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--muted)]">
         <span className="w-1.5 h-1.5 rounded-full bg-unknown animate-pulse" aria-hidden="true" />
         connecting
       </span>
@@ -46,7 +46,7 @@ function HealthBadge({ health }: { health: HealthResponse | null }) {
   }
   return (
     <span
-      className="hidden sm:inline-flex items-center gap-2 h-8 px-3 rounded-md border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--text-2)]"
+      className="hidden sm:inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--text-2)]"
       title="API status"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-added" aria-hidden="true" />
@@ -96,18 +96,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const iconButton =
-    "w-8 h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-fg hover:border-[var(--border-strong)] transition cursor-pointer";
+    "w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-fg hover:border-[var(--border-strong)] transition cursor-pointer";
 
   return (
     <div className="min-h-screen flex flex-col ruled">
-      <header
-        className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-md"
-        style={{ background: "var(--header-bg)" }}
-      >
-        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-40 px-3 sm:px-4 pt-3">
+        <div
+          className="max-w-7xl mx-auto h-14 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-6 rounded-2xl border border-[var(--border)] backdrop-blur-xl"
+          style={{ background: "var(--header-bg)", boxShadow: "inset 0 1px 0 var(--highlight), var(--card-shadow)" }}
+        >
           <Wordmark />
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 h-full">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-[var(--bg)]/60 border border-[var(--border)]">
             {NAV_ITEMS.map(({ href, label }) => {
               const active = isActive(href);
               return (
@@ -115,14 +115,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative h-full flex items-center px-3 text-[13px] font-medium transition ${
-                    active ? "text-fg" : "text-[var(--muted)] hover:text-fg"
+                  className={`h-8 flex items-center px-3.5 rounded-full text-[13px] font-medium transition ${
+                    active
+                      ? "bg-[var(--surface)] text-fg shadow-sm ring-1 ring-[var(--border)]"
+                      : "text-[var(--muted)] hover:text-fg"
                   }`}
                 >
                   {label}
-                  {active && (
-                    <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
-                  )}
                 </Link>
               );
             })}
@@ -159,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {mobileOpen && (
           <nav
             aria-label="Mobile"
-            className="lg:hidden border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 grid grid-cols-2 gap-1"
+            className="lg:hidden max-w-7xl mx-auto mt-2 card p-2 grid grid-cols-2 gap-1"
           >
             {NAV_ITEMS.map(({ href, label }) => {
               const active = isActive(href);
@@ -181,9 +180,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10">{children}</main>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-14">{children}</main>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
+      <footer className="mt-16 border-t border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
           <p className="mono">Deterministic structural diffing · bitemporal SQLite/FTS5 retrieval</p>
           <div className="flex items-center gap-5">

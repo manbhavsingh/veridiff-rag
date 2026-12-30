@@ -32,13 +32,13 @@ export function ProblemDemo() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="mono text-xs uppercase tracking-wider text-unknown">The problem</p>
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-fg text-balance">
+        <div className="flex flex-col gap-4">
+          <p className="eyebrow">The problem</p>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight text-fg text-balance">
             Why ordinary RAG gets time wrong
           </h2>
         </div>
-        <div role="tablist" aria-label="Query type" className="flex gap-1 p-1 rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div role="tablist" aria-label="Query type" className="flex gap-1 p-1 rounded-full border border-[var(--border)] bg-[var(--surface)]">
           {(Object.keys(SCENARIOS) as ScenarioKey[]).map((key) => (
             <button
               key={key}
@@ -46,8 +46,10 @@ export function ProblemDemo() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`px-3 h-8 rounded text-xs font-medium transition ${
-                tab === key ? "bg-accent text-[var(--accent-ink)]" : "text-[var(--muted)] hover:text-fg"
+              className={`px-4 h-8 rounded-full text-xs font-medium transition ${
+                tab === key
+                  ? "bg-[var(--surface-2)] text-fg ring-1 ring-[var(--border-strong)]"
+                  : "text-[var(--muted)] hover:text-fg"
               }`}
             >
               {SCENARIOS[key].label}
@@ -57,8 +59,8 @@ export function ProblemDemo() {
       </div>
 
       <div className="card overflow-hidden" role="tabpanel">
-        <div className="mono px-5 py-4 border-b border-[var(--border)] bg-[var(--surface-2)] text-sm text-fg">
-          <span className="text-[var(--faint)] select-none">Q › </span>
+        <div className="mono px-6 py-5 border-b border-[var(--border)] bg-[var(--surface-2)] text-sm text-fg leading-relaxed">
+          <span className="text-accent select-none">Q › </span>
           {scenario.question}
         </div>
         <div className="grid md:grid-cols-2 md:divide-x divide-y md:divide-y-0 divide-[var(--border)]">
