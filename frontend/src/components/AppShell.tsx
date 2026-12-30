@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`h-8 flex items-center px-3.5 rounded-full text-[13px] font-medium transition ${
+                  className={`h-8 flex items-center whitespace-nowrap px-2.5 xl:px-3.5 rounded-full text-[13px] font-medium transition ${
                     active
                       ? "bg-[var(--surface)] text-fg shadow-sm ring-1 ring-[var(--border)]"
                       : "text-[var(--muted)] hover:text-fg"
