@@ -148,9 +148,13 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
   });
-  const data = await res.json();
+  const isJson = (res.headers.get("content-type") || "").includes("application/json");
+  const data = isJson ? await res.json().catch(() => null) : null;
   if (!res.ok) {
-    throw new Error(data?.detail || `HTTP ${res.status}`);
+    throw new Error(data?.detail || `The VeriDiff API returned HTTP ${res.status}. Please try again shortly.`);
+  }
+  if (!isJson || data === null) {
+    throw new Error("The VeriDiff API is unreachable or returned an unexpected response.");
   }
   return data as T;
 }

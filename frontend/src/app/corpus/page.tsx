@@ -43,7 +43,7 @@ export default function CorpusPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Version Lineage &amp; Diff Explorer</h1>
+          <h1 className="text-2xl font-bold text-fg tracking-tight">Version Lineage &amp; Diff Explorer</h1>
           <p className="text-sm text-[var(--muted)]">
             Inspect bitemporal version chains and PR-style structural diffs across every indexed repository.
           </p>
@@ -51,7 +51,7 @@ export default function CorpusPage() {
         {activeDoc && (
           <Link
             href={`/ask?doc=${encodeURIComponent(activeDoc.doc_id)}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium text-white hover:bg-[var(--surface-2)] transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium text-fg hover:bg-[var(--surface-2)] transition"
           >
             Query {activeDoc.project} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -80,7 +80,7 @@ export default function CorpusPage() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-sm text-white">{doc.project}</span>
+                <span className="font-semibold text-sm text-fg">{doc.project}</span>
                 <span className={`text-[10px] mono uppercase px-2 py-0.5 rounded-full border ${badge}`}>
                   {doc.split}
                 </span>
@@ -99,7 +99,7 @@ export default function CorpusPage() {
         <div className="card p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-white">Bitemporal Version Timeline — {activeDoc.project}</h2>
+              <h2 className="text-sm font-semibold text-fg">Bitemporal Version Timeline — {activeDoc.project}</h2>
               <p className="text-xs text-[var(--muted)]">Half-open [valid_from, valid_to) intervals stored in SQLite</p>
             </div>
             <div className="flex gap-2 text-[11px] mono">
@@ -138,7 +138,7 @@ export default function CorpusPage() {
 
       {/* PR-Style Diffs */}
       <div className="card p-6 space-y-4">
-        <div className="text-sm font-semibold text-white">
+        <div className="text-sm font-semibold text-fg">
           Materialized Structural Deltas ({deltas.length})
         </div>
         {loading ? (
@@ -169,7 +169,7 @@ export default function CorpusPage() {
                       <span className={`mono font-semibold px-2 py-0.5 rounded text-[10px] ${tagCls}`}>
                         {d.change_type}
                       </span>
-                      <span className="mono text-white">
+                      <span className="mono text-fg">
                         {d.from_version} → {d.to_version}
                       </span>
                     </div>
