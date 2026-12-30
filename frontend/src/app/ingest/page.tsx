@@ -92,7 +92,7 @@ export default function IngestPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">Add &amp; Version Documents</h1>
+        <h1 className="text-2xl font-bold text-fg tracking-tight">Add &amp; Version Documents</h1>
         <p className="text-sm text-[var(--muted)]">
           Upload Markdown, reST, or plain text to create a new lineage or append a new version with automatic Myers diffing.
         </p>
@@ -112,7 +112,7 @@ export default function IngestPage() {
                 setValidFrom(new Date().toISOString());
               }}
               className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${
-                mode === "new" ? "bg-[var(--surface-2)] text-white" : "text-[var(--muted)] hover:text-white"
+                mode === "new" ? "bg-[var(--surface-2)] text-fg" : "text-[var(--muted)] hover:text-fg"
               }`}
             >
               New Document
@@ -125,7 +125,7 @@ export default function IngestPage() {
                 setValidFrom(new Date().toISOString());
               }}
               className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition ${
-                mode === "version" ? "bg-[var(--surface-2)] text-white" : "text-[var(--muted)] hover:text-white"
+                mode === "version" ? "bg-[var(--surface-2)] text-fg" : "text-[var(--muted)] hover:text-fg"
               }`}
             >
               Add Version to Existing
@@ -151,7 +151,7 @@ export default function IngestPage() {
             }`}
           >
             <Upload className="w-5 h-5 text-sky-400" />
-            <span className="text-xs font-medium text-white">Drop a .md, .rst, or .txt file here, or click to browse</span>
+            <span className="text-xs font-medium text-fg">Drop a .md, .rst, or .txt file here, or click to browse</span>
             <span className="text-[11px] text-[var(--muted)]">File loads directly into the editor below</span>
             <input
               type="file"
@@ -167,7 +167,7 @@ export default function IngestPage() {
               <select
                 value={docId}
                 onChange={(e) => pickExisting(e.target.value)}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-fg focus:outline-none focus:border-sky-400"
               >
                 {docs.map((d) => (
                   <option key={d.doc_id} value={d.doc_id}>
@@ -187,7 +187,7 @@ export default function IngestPage() {
                 value={docId}
                 onChange={(e) => setDocId(e.target.value)}
                 placeholder="my_api_docs"
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-white read-only:opacity-60 focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-fg read-only:opacity-60 focus:outline-none focus:border-sky-400"
               />
             </div>
             <div>
@@ -198,7 +198,7 @@ export default function IngestPage() {
                 value={project}
                 onChange={(e) => setProject(e.target.value)}
                 placeholder="My API"
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-white read-only:opacity-60 focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-fg read-only:opacity-60 focus:outline-none focus:border-sky-400"
               />
             </div>
             <div>
@@ -208,7 +208,7 @@ export default function IngestPage() {
                 value={versionLabel}
                 onChange={(e) => setVersionLabel(e.target.value)}
                 placeholder="1.0"
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-white focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-fg focus:outline-none focus:border-sky-400"
               />
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function IngestPage() {
                 type="text"
                 value={validFrom}
                 onChange={(e) => setValidFrom(e.target.value)}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-white focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-fg focus:outline-none focus:border-sky-400"
               />
             </div>
             <div>
@@ -229,7 +229,7 @@ export default function IngestPage() {
                 type="text"
                 value={sourceId}
                 onChange={(e) => setSourceId(e.target.value)}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-white focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-fg focus:outline-none focus:border-sky-400"
               />
             </div>
           </div>
@@ -241,7 +241,7 @@ export default function IngestPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={"# Retry Policy\n\nDefault retry limit is 3."}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs mono text-white focus:outline-none focus:border-sky-400"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs mono text-fg focus:outline-none focus:border-sky-400"
             />
           </div>
 
@@ -252,7 +252,7 @@ export default function IngestPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-xs font-semibold hover:bg-slate-200 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg btn-brand text-xs font-semibold disabled:opacity-50 transition"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Ingest &amp; Index
@@ -288,14 +288,14 @@ export default function IngestPage() {
 
         {/* Right: Current Corpus Table */}
         <div className="lg:col-span-5 card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[var(--border)] text-sm font-semibold text-white">
+          <div className="px-5 py-4 border-b border-[var(--border)] text-sm font-semibold text-fg">
             Currently Indexed ({docs.length})
           </div>
           <div className="divide-y divide-[var(--border)]">
             {docs.map((d) => (
               <div key={d.doc_id} className="px-5 py-3.5 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-white">{d.project}</span>
+                  <span className="text-sm font-medium text-fg">{d.project}</span>
                   <span className="text-[10px] mono uppercase px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--muted)]">
                     {d.split}
                   </span>

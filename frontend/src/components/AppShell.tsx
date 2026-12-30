@@ -3,43 +3,71 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  BarChart3,
-  Code2,
-  FilePlus2,
-  GitCompareArrows,
-  Github,
-  Home,
-  Menu,
-  Moon,
-  SearchCheck,
-  Sun,
-  X,
-} from "lucide-react";
+import { Github, Menu, Moon, Sun, X } from "lucide-react";
 import { api, type HealthResponse } from "@/lib/api";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: Home },
-  { href: "/ask", label: "Ask & Verify", icon: SearchCheck },
-  { href: "/corpus", label: "Version Lineage", icon: GitCompareArrows },
-  { href: "/benchmarks", label: "Benchmarks Lab", icon: BarChart3 },
-  { href: "/ingest", label: "Add Document", icon: FilePlus2 },
-  { href: "/sandbox", label: "Diff Sandbox", icon: Code2 },
+  { href: "/", label: "Overview" },
+  { href: "/ask", label: "Ask & Verify" },
+  { href: "/corpus", label: "Lineage" },
+  { href: "/sandbox", label: "Diff Sandbox" },
+  { href: "/ingest", label: "Add Document" },
+  { href: "/benchmarks", label: "Benchmarks" },
 ];
+
+const REPO_URL = "https://github.com/manbhavsingh/veridiff-rag";
+
+function Wordmark() {
+  return (
+    <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="VeriDiff-RAG home">
+      <span
+        aria-hidden="true"
+        className="mono grid grid-cols-2 w-8 h-8 rounded-md overflow-hidden border border-[var(--border-strong)] text-[11px] font-semibold leading-none"
+      >
+        <span className="grid place-items-center bg-removed/10 text-removed">−</span>
+        <span className="grid place-items-center bg-added/10 text-added">+</span>
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-sm font-semibold tracking-tight text-fg">VeriDiff-RAG</span>
+        <span className="mono text-[10px] text-[var(--muted)]">version-aware retrieval</span>
+      </span>
+    </Link>
+  );
+}
+
+function HealthBadge({ health }: { health: HealthResponse | null }) {
+  if (!health) {
+    return (
+      <span className="hidden sm:inline-flex items-center gap-2 h-8 px-3 rounded-md border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--muted)]">
+        <span className="w-1.5 h-1.5 rounded-full bg-unknown animate-pulse" aria-hidden="true" />
+        connecting
+      </span>
+    );
+  }
+  return (
+    <span
+      className="hidden sm:inline-flex items-center gap-2 h-8 px-3 rounded-md border border-[var(--border)] bg-[var(--surface)] mono text-[11px] text-[var(--text-2)]"
+      title="API status"
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-added" aria-hidden="true" />
+      {health.index_stats.documents} docs
+      <span className="text-[var(--faint)]" aria-hidden="true">
+        /
+      </span>
+      {health.llm_enabled ? health.llm_model : "evidence-only"}
+    </span>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
 
   useEffect(() => {
-    const saved =
-      typeof window !== "undefined" ? localStorage.getItem("vd_theme") : null;
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.setAttribute("data-theme", initial);
+    const current = document.documentElement.getAttribute("data-theme");
+    setTheme(current === "dark" ? "dark" : "light");
   }, []);
 
   function toggleTheme() {
@@ -67,145 +95,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return clean === href;
   };
 
+  const iconButton =
+    "w-8 h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-fg hover:border-[var(--border-strong)] transition cursor-pointer";
+
   return (
-    <div className="min-h-screen flex flex-col dot-grid">
-      {/* Top Navigation Bar */}
+    <div className="min-h-screen flex flex-col ruled">
       <header
-        className="sticky top-0 z-40 h-16 border-b border-[var(--border)] backdrop-blur-xl"
+        className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-md"
         style={{ background: "var(--header-bg)" }}
       >
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-8 h-8 rounded-lg border border-[var(--border-strong)] bg-gradient-to-br from-sky-500/20 via-[var(--surface-2)] to-emerald-500/20 grid place-items-center group-hover:border-sky-400/60 transition">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M4 7h16M4 12h9M4 17h12"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    className="text-white"
-                  />
-                  <circle cx="18.5" cy="12" r="2.8" fill="#10b981" />
-                </svg>
-              </div>
-              <div className="leading-tight">
-                <div className="text-sm font-bold tracking-tight text-white">VeriDiff-RAG</div>
-                <div className="text-[10px] mono text-[var(--muted)]">bitemporal engine</div>
-              </div>
-            </Link>
+        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-6">
+          <Wordmark />
 
-            <nav className="hidden lg:flex items-center gap-1">
-              {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-                const active = isActive(href);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                      active
-                        ? "bg-[var(--surface-2)] text-white border border-[var(--border-strong)] shadow-sm"
-                        : "text-[var(--muted)] hover:text-white hover:bg-[var(--surface)] border border-transparent"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 h-full">
+            {NAV_ITEMS.map(({ href, label }) => {
+              const active = isActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative h-full flex items-center px-3 text-[13px] font-medium transition ${
+                    active ? "text-fg" : "text-[var(--muted)] hover:text-fg"
+                  }`}
+                >
+                  {label}
+                  {active && (
+                    <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            {health ? (
-              <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-                <Activity className="w-3 h-3" />
-                {health.index_stats.documents} docs · {health.llm_enabled ? health.llm_model : "evidence-only"}
-              </div>
-            ) : (
-              <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] mono border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Connecting API
-              </div>
-            )}
+            <HealthBadge health={health} />
 
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-white hover:border-[var(--border-strong)] transition cursor-pointer"
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-label="Toggle color theme"
+              className={iconButton}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {theme === "dark" ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-sky-600" />}
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <a
-              href="https://github.com/manbhavsingh/veridiff-rag"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-white hover:border-[var(--border-strong)] transition"
-              title="GitHub repository"
-            >
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={iconButton} aria-label="GitHub repository">
               <Github className="w-4 h-4" />
             </a>
 
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="lg:hidden w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] grid place-items-center text-[var(--muted)] hover:text-white"
+              className={`lg:hidden ${iconButton}`}
               aria-label="Toggle navigation"
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 grid grid-cols-2 gap-1.5">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          <nav
+            aria-label="Mobile"
+            className="lg:hidden border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 grid grid-cols-2 gap-1"
+          >
+            {NAV_ITEMS.map(({ href, label }) => {
               const active = isActive(href);
               return (
                 <Link
                   key={href}
                   href={href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
-                    active
-                      ? "bg-[var(--surface-2)] text-white border border-[var(--border-strong)]"
-                      : "text-[var(--muted)] border border-transparent"
+                  aria-current={active ? "page" : undefined}
+                  className={`px-3 py-2.5 rounded-md text-sm font-medium ${
+                    active ? "bg-accent/10 text-accent" : "text-[var(--text-2)]"
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
                   {label}
                 </Link>
               );
             })}
-          </div>
+          </nav>
         )}
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">{children}</main>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10">{children}</main>
 
-      <footer className="border-t border-[var(--border)] py-6 mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
-          <div className="mono">
-            VeriDiff-RAG · Deterministic structural diffing &amp; bitemporal SQLite/FTS5 retrieval
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/benchmarks" className="hover:text-white transition">
-              Verified Benchmarks
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
+          <p className="mono">Deterministic structural diffing · bitemporal SQLite/FTS5 retrieval</p>
+          <div className="flex items-center gap-5">
+            <Link href="/benchmarks" className="hover:text-fg transition">
+              Benchmarks
             </Link>
-            <Link href="/ask" className="hover:text-white transition">
+            <Link href="/ask" className="hover:text-fg transition">
               Workbench
             </Link>
-            <a
-              href="https://github.com/manbhavsingh/veridiff-rag"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition"
-            >
-              GitHub ↗
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-fg transition">
+              GitHub
             </a>
           </div>
         </div>

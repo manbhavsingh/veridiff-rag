@@ -136,7 +136,7 @@ export default function AskPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Ask &amp; Verify Workbench</h1>
+          <h1 className="text-2xl font-bold text-fg tracking-tight">Ask &amp; Verify Workbench</h1>
           <p className="text-sm text-[var(--muted)]">
             Run bitemporal FTS5 retrieval, inspect strict citations, or compare side-by-side against Naive RAG.
           </p>
@@ -147,7 +147,7 @@ export default function AskPage() {
           className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition ${
             compareMode
               ? "border-violet-400/50 bg-violet-500/15 text-violet-200"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-white"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-fg"
           }`}
         >
           <GitCompareArrows className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export default function AskPage() {
                   }
                 }}
                 placeholder="Ask about a current, historical, or changed behavior across versions…"
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm text-white placeholder-[var(--faint)] focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm text-fg placeholder-[var(--faint)] focus:outline-none focus:border-sky-400"
               />
             </div>
 
@@ -196,7 +196,7 @@ export default function AskPage() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-fg focus:outline-none focus:border-sky-400"
                 >
                   <option value="current">current</option>
                   <option value="historical">historical</option>
@@ -208,7 +208,7 @@ export default function AskPage() {
                 <select
                   value={docId}
                   onChange={(e) => setDocId(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-fg focus:outline-none focus:border-sky-400"
                 >
                   <option value="">All {docs.length || 6} repos</option>
                   {docs.map((d) => (
@@ -227,7 +227,7 @@ export default function AskPage() {
                 value={asOf}
                 onChange={(e) => setAsOf(e.target.value)}
                 placeholder="e.g. 2023-04-03T08:24:35Z"
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-white placeholder-[var(--faint)] focus:outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs mono text-fg placeholder-[var(--faint)] focus:outline-none focus:border-sky-400"
               />
             </div>
 
@@ -246,7 +246,7 @@ export default function AskPage() {
                 type="button"
                 disabled={loading || question.trim().length < 3}
                 onClick={() => runQuery()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-black text-xs font-semibold hover:bg-slate-200 disabled:opacity-50 transition"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg btn-brand text-xs font-semibold disabled:opacity-50 transition"
               >
                 {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 {loading ? "Verifying…" : "Verify"}
@@ -274,7 +274,7 @@ export default function AskPage() {
                     }}
                     className="w-full text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] hover:border-sky-400/40 transition"
                   >
-                    <div className="text-xs text-white line-clamp-1">{h.question}</div>
+                    <div className="text-xs text-fg line-clamp-1">{h.question}</div>
                     <div className="text-[10px] mono text-[var(--muted)] mt-0.5">
                       {h.category} · {h.result.answer?.effective_version ?? "—"} · {h.result.retrieval_ms}ms
                     </div>
@@ -296,7 +296,7 @@ export default function AskPage() {
           {!result && !loading && (
             <div className="card p-10 text-center space-y-2">
               <Sparkles className="w-8 h-8 mx-auto text-sky-400/70" />
-              <div className="text-sm font-semibold text-white">Ready to verify a claim</div>
+              <div className="text-sm font-semibold text-fg">Ready to verify a claim</div>
               <p className="text-xs text-[var(--muted)] max-w-sm mx-auto">
                 Click any sample chip on the left or type a question to inspect bitemporal retrieval, provenance, and strict JSON validation.
               </p>
@@ -348,21 +348,21 @@ export default function AskPage() {
                       ) : (
                         <AlertTriangle className="w-4 h-4 text-amber-400" />
                       )}
-                      <span className="font-semibold text-sm text-white">Structured Grounded Answer</span>
+                      <span className="font-semibold text-sm text-fg">Structured Grounded Answer</span>
                       <span className="text-[11px] mono text-[var(--muted)]">{result.llm_model}</span>
                     </div>
                     <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={copyJson}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-2)] hover:text-white"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-2)] hover:text-fg"
                       >
                         <Copy className="w-3 h-3" /> {copied ? "Copied" : "Copy JSON"}
                       </button>
                       <button
                         type="button"
                         onClick={exportReport}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-2)] hover:text-white"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-2)] hover:text-fg"
                       >
                         <Download className="w-3 h-3" /> Export MD
                       </button>
@@ -375,7 +375,7 @@ export default function AskPage() {
                       return (
                         <div key={k} className="grid sm:grid-cols-4 gap-2 px-3.5 py-2.5 bg-[var(--bg-elevated)] text-sm">
                           <div className="mono text-xs text-[var(--muted)]">{k}</div>
-                          <div className={`sm:col-span-3 ${k === "effective_version" ? "mono text-sky-300 font-semibold" : "text-white"}`}>
+                          <div className={`sm:col-span-3 ${k === "effective_version" ? "mono text-sky-300 font-semibold" : "text-fg"}`}>
                             {val === null || val === undefined || val === "" ? (
                               <span className="mono text-xs italic text-[var(--faint)]">null</span>
                             ) : (
@@ -408,7 +408,7 @@ export default function AskPage() {
               {cmpResult && (
                 <div className="card p-5 space-y-3 border-violet-500/30">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white">Naive RAG vs. VeriDiff-RAG Retrieval</span>
+                    <span className="text-sm font-semibold text-fg">Naive RAG vs. VeriDiff-RAG Retrieval</span>
                     {cmpResult.version_divergence ? (
                       <span className="text-[11px] mono px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
                         Version divergence detected
@@ -455,7 +455,7 @@ export default function AskPage() {
               {/* Evidence Cards */}
               <div className="card p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-sm font-semibold text-fg">
                     Retrieved Evidence &amp; Provenance ({result.evidence.length})
                   </span>
                 </div>
@@ -480,10 +480,10 @@ export default function AskPage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className="mono font-semibold px-2 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] text-white">
+                            <span className="mono font-semibold px-2 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] text-fg">
                               {ev.evidence_id} · {ev.change_type}
                             </span>
-                            <span className="font-medium text-white">{ev.document_id}</span>
+                            <span className="font-medium text-fg">{ev.document_id}</span>
                             <span className="mono text-[var(--muted)]">
                               {ev.from_version_label} → {ev.to_version_label}
                             </span>
