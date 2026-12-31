@@ -30,7 +30,7 @@ All runs below are archived as executed notebooks with SHA-256 hashes under `res
 | **Mean Token F1** | **`0.2797`** *(95% repo-cluster CI: `[0.1173, 0.4307]`)* |
 | **Mean Latency (Tesla T4)** | `15.7s`/query |
 
-*Interpretation:* Retrieval, JSON compliance, citation validity, and semantic version accuracy generalized **100%** to unseen repositories. Token F1 is lower on held-out due to lexical length penalties on short gold answers (e.g., `"True."` scored `0.143` F1 despite being factually exact), under-specific `implicit_change` summaries (`0.1230` F1), and one truncation inside a large Celery section. Full breakdown: [VERIDIFF_V12_FINAL_EVALUATION.md](VERIDIFF_V12_FINAL_EVALUATION.md).
+*Interpretation:* On this **nine-question, three-repository held-out pilot**, retrieval recall/hit, JSON compliance, evidence-ID validity, and semantic version accuracy each scored `9/9`. These are descriptive pilot results, not proof of generalization. Evidence-ID validity shows that citations resolve to indexed evidence; it does not establish that each answer is supported by its citations. Held-out token F1 (`0.2797`) remains substantially below development (`0.6074`); documented causes include lexical penalties on short answers, underspecified change summaries (`0.1230` F1), one truncation-related miss and one incorrect NumPy method answer. Preserve this set as a frozen baseline rather than tuning against it. Full breakdown: [VERIDIFF_V12_FINAL_EVALUATION.md](VERIDIFF_V12_FINAL_EVALUATION.md).
 
 *Historical note:* Older V9/draft V10 markdown reports without backing result archives are superseded by the executed Kaggle notebooks in `results/kaggle_veridiff_v10_end_to_end_20261227T051002Z/`, `results/kaggle_veridiff_v11_rst_concise_chat/`, `results/kaggle_veridiff_v12_dev_full_section/`, and `results/kaggle_veridiff_v12_held_out/`.
 
@@ -49,8 +49,10 @@ All runs below are archived as executed notebooks with SHA-256 hashes under `res
 ## Run Tests Locally (CPU-Only)
 
 ```bash
-python3 -m pip install -e ".[dev]"
-python3 -m pytest -q                                       # 169 passed
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m pytest -q                                        # 169 passed in recorded run
 python3 data/external_pilot/validate_external_pilot.py     # validates hashes, quotes, splits
 ```
 
