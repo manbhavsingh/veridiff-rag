@@ -36,9 +36,9 @@
 | `celery_task_retry_options_current` | `0.129` | `5.4.0` (`5.4.0`) | **Miss** (model claimed not in evidence — large section truncated past `clip(4500)`). |
 | `numpy_quickstart_arrays_historical` | `0.231` | `1.24.0` (`v1.24.0`) | **Miss** (wrong method `'empty'` instead of `rand`/`randn`). |
 
-## 3. Overfitted vs. Underfitted Diagnosis
+## 3. Held-Out Error Diagnosis and Limitations
 
-- **Not overfitted** on the engineering core: retrieval generalized to **`100%` (`9/9`)**, JSON validity **`100%` (`9/9`)**, evidence citation validity **`100%` (`9/9`)**, and semantic version accuracy **`100%` (`9/9`)** on completely unseen repositories.
+- **Descriptive success on a small held-out pilot:** retrieval, JSON validity, evidence-ID validity, and semantic version accuracy were each `9/9` on three repository-disjoint held-out projects. This pilot cannot rule out overfitting or establish generalization; valid evidence IDs do not by themselves demonstrate citation entailment.
 - **Why Token F1 dropped (`0.6074` → `0.2797`):**
   1. **Lexical F1 length mismatch** (e.g., `celery_historical` scored `0.143` despite answering `"True."` correctly).
   2. **Under-specific `implicit_change` summaries** (`0.1230`): Qwen summarized *that* something changed instead of naming the exact API/behavior that changed.
